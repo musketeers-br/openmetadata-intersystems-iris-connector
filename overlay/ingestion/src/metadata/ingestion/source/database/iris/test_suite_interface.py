@@ -26,7 +26,7 @@ from metadata.generated.schema.entity.data.table import DataType
 from metadata.generated.schema.tests.basic import TestCaseStatus
 from metadata.generated.schema.tests.testCase import TestCase
 from metadata.generated.schema.tests.testDefinition import TestDefinition
-from metadata.ingestion.source.database.iris.sampler import UNSUPPORTED, report_once
+from metadata.ingestion.source.database.iris.sampler import UNSUPPORTED, report_once, table_fqn
 from metadata.utils import entity_link
 
 NO_REGEX = "IRIS SQL has no regular-expression predicate"
@@ -58,7 +58,7 @@ class IrisTestSuiteInterface(SQATestSuiteInterface):
         else:
             return super().run_test_case(test_case)
 
-        where = f"{self.table_entity.fullyQualifiedName.root}.{column.name.root if column is not None else ''}"
+        where = f"{table_fqn(self.table_entity)}.{column.name.root if column is not None else ''}"
         message = f"{UNSUPPORTED}: test {definition} on {kind} columns is not supported on IRIS: {reason} ({where})"
         report_once(self.ometa_client, f"test:{definition}:{kind}", f"{message}, first seen on this column")
         return self._aborted(test_case, message)
@@ -74,6 +74,8 @@ class IrisTestSuiteInterface(SQATestSuiteInterface):
     def _aborted(self, test_case: TestCase, message: str) -> TestCaseResultResponse:
         """An Aborted result built by the test's own validator, so its shape is the framework's."""
         test_definition = self.ometa_client.get_by_id(TestDefinition, test_case.testDefinition.id, nullable=False)
+        if test_definition is None or test_definition.entityType is None:
+            raise ValueError(f"Test definition {test_case.testDefinition.id.root} must include entityType")
         validator = self._get_validator_builder(test_case, test_definition.entityType.value).validator
         result = validator.get_test_case_result_object(validator.execution_date, TestCaseStatus.Aborted, message, [])
         return TestCaseResultResponse(testCase=test_case, testCaseResult=result)

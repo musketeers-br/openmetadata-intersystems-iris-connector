@@ -26,6 +26,10 @@ from metadata.generated.schema.entity.automations.workflow import (
 from metadata.generated.schema.entity.services.connections.database.irisConnection import (
     IrisConnection as IrisConnectionConfig,
 )
+from metadata.generated.schema.entity.services.connections.database.irisConnection import (
+    IrisScheme,
+    IrisType,
+)
 from metadata.generated.schema.entity.services.connections.testConnectionResult import (
     TestConnectionResult,
 )
@@ -66,7 +70,8 @@ def get_connection_url(connection: IrisConnectionConfig) -> str:
     dialect reads the path as the Namespace. The Namespace is not URL-quoted because
     SQLAlchemy does not unquote the database part (`%SYS` must stay `%SYS`).
     """
-    url = f"{connection.scheme.value}://"
+    scheme = connection.scheme or IrisScheme.iris
+    url = f"{scheme.value}://"
     if connection.username:
         password = get_password_secret(connection).get_secret_value()
         url += f"{quote_plus(connection.username)}:{quote_plus(password)}@"
@@ -171,7 +176,7 @@ class IrisConnection(BaseConnection[IrisConnectionConfig, Engine]):
         result = test_connection_steps(
             metadata=metadata,
             test_fn=test_fn,
-            service_type=self.service_connection.type.value,
+            service_type=(self.service_connection.type or IrisType.Iris).value,
             automation_workflow=automation_workflow,
             timeout_seconds=timeout_seconds,
         )

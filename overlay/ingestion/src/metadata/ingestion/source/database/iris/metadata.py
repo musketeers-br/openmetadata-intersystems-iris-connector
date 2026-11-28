@@ -14,7 +14,7 @@ Iris source module
 
 from collections.abc import Iterable
 from contextlib import contextmanager
-from typing import cast
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy import types as sqltypes
@@ -69,7 +69,8 @@ class IrisSource(CommonDbSourceService):
     @classmethod
     def create(cls, config_dict, metadata: OpenMetadata, pipeline_name: str | None = None):
         config: WorkflowSource = WorkflowSource.model_validate(config_dict)
-        connection = cast("IrisConnection", config.serviceConnection.root.config)
+        service_connection = config.serviceConnection
+        connection = service_connection.root.config if service_connection is not None else None
         if not isinstance(connection, IrisConnection):
             raise InvalidSourceException(f"Expected IrisConnection, but got {connection}")
         source = cls(config, metadata)
@@ -96,21 +97,27 @@ class IrisSource(CommonDbSourceService):
             first_line = reason.splitlines()[0] if reason else type(exc).__name__
             where = schema if name is None else f"{schema}.{name}"
             # Once per object and feature: keys are read in three steps but count as one feature.
-            reported = self.__dict__.setdefault("_access_gaps_reported", set())
+            reported = vars(self).setdefault("_access_gaps_reported", set())
             if (fqn, feature) not in reported:
                 reported.add((fqn, feature))
                 self.status.warning(fqn, f"IRIS-ACCESS: cannot read {feature} of {where}: {first_line}")
 
-    def _table_fqn(self, schema_name: str, table_name: str) -> str:
-        return fqn_utils.build(
+    def _fqn(self, entity_type: type, **names) -> str:
+        """The FQN of an entity of the current service and Namespace; `names` are the remaining parts."""
+        context = self.context.get()
+        fqn = fqn_utils.build(
             metadata=self.metadata,
-            entity_type=Table,
-            service_name=self.context.get().database_service,
-            database_name=self.context.get().database,
-            schema_name=schema_name,
-            table_name=table_name,
-            skip_es_search=True,
+            entity_type=entity_type,
+            service_name=getattr(context, "database_service"),  # noqa: B009  TopologyContext fields are dynamic
+            database_name=getattr(context, "database"),  # noqa: B009
+            **names,
         )
+        if fqn is None:
+            raise ValueError(f"Cannot build the FQN of {entity_type.__name__} {names}")
+        return fqn
+
+    def _table_fqn(self, schema_name: str, table_name: str) -> str:
+        return self._fqn(Table, schema_name=schema_name, table_name=table_name, skip_es_search=True)
 
     def get_table_description(self, schema_name: str, table_name: str, inspector) -> str | None:  # type: ignore[override]
         with self.report_access_gap(self._table_fqn(schema_name, table_name), "description", schema_name, table_name):
@@ -158,7 +165,7 @@ class IrisSource(CommonDbSourceService):
 
     # --- 003: type map ---
 
-    def map_column_types(self, schema_name: str, table_name: str, columns: list[dict]) -> None:
+    def map_column_types(self, schema_name: str, table_name: str, columns: list[Any]) -> None:
         """
         ADR-0006: resolve each column's type from its own INFORMATION_SCHEMA.COLUMNS row through the one type table,
         not from the dialect's reflected type (GAP-008). Sets `type` and `system_data_type`; the framework builds the
@@ -171,7 +178,7 @@ class IrisSource(CommonDbSourceService):
             rows = self.connection.execute(text(IRIS_COLUMN_TYPES), {"schema": schema_name, "table": table_name})
             # The catalog may compare names case-insensitively; keep the exact (schema, table) only (Principle III).
             facts = {row[2]: ColumnFacts(*row[3:7]) for row in rows if (row[0], row[1]) == (schema_name, table_name)}
-        unknown = self.__dict__.setdefault("_unknown_types", UnknownTypes())
+        unknown = vars(self).setdefault("_unknown_types", UnknownTypes())
         for column in columns:
             column_facts = facts.get(column["name"])
             if column_facts is None:
@@ -181,19 +188,14 @@ class IrisSource(CommonDbSourceService):
             column["system_data_type"] = resolved.display
             where = f"{schema_name}.{table_name}.{column['name']}"
             if not resolved.known and unknown.first(column_facts.data_type or "", where):
-                self.status.warning(self._database_fqn(), unknown_type_message(column_facts.data_type, where))
+                self.status.warning(self._database_fqn(), unknown_type_message(column_facts.data_type or "", where))
 
     def _database_fqn(self) -> str:
-        return fqn_utils.build(
-            metadata=self.metadata,
-            entity_type=Database,
-            service_name=self.context.get().database_service,
-            database_name=self.context.get().database,
-        )
+        return self._fqn(Database)
 
     # --- 004: dictionary / VECTOR enrichment ---
 
-    def enrich_vector_columns(self, schema_name: str, table_name: str, columns: list[dict]) -> None:
+    def enrich_vector_columns(self, schema_name: str, table_name: str, columns: list[Any]) -> None:
         """
         ADR-0007: the SQL catalog reports VECTOR as varchar, so spec 003 catalogs it as VARCHAR. Replace `type` and
         `system_data_type` of the columns the class dictionary names as %Library.Vector with ARRAY of the element type
@@ -203,20 +205,12 @@ class IrisSource(CommonDbSourceService):
         if not candidates:
             return
         vectors = self._vector_columns()
-        warned = self.__dict__.setdefault("_vector_params_reported", set())
+        warned = vars(self).setdefault("_vector_params_reported", set())
         for column in candidates:
             parameters = vectors.get((schema_name, table_name, column["name"]))
             if parameters is None:
                 continue
-            column_fqn = fqn_utils.build(
-                metadata=self.metadata,
-                entity_type=Column,
-                service_name=self.context.get().database_service,
-                database_name=self.context.get().database,
-                schema_name=schema_name,
-                table_name=table_name,
-                column_name=column["name"],
-            )
+            column_fqn = self._fqn(Column, schema_name=schema_name, table_name=table_name, column_name=column["name"])
             facts = parse_vector_parameters(parameters)
             if facts is None:
                 if column_fqn not in warned:
@@ -255,14 +249,7 @@ class IrisSource(CommonDbSourceService):
     # --- 005: access gaps ---
 
     def _schema_fqn(self, schema_name: str) -> str:
-        return fqn_utils.build(
-            metadata=self.metadata,
-            entity_type=DatabaseSchema,
-            service_name=self.context.get().database_service,
-            database_name=self.context.get().database,
-            schema_name=schema_name,
-            skip_es_search=True,
-        )
+        return self._fqn(DatabaseSchema, schema_name=schema_name, skip_es_search=True)
 
     def query_table_names_and_types(self, schema_name: str) -> Iterable[TableNameAndType]:
         # The framework only logs a failed listing: the schema would be cataloged empty with no status entry.
