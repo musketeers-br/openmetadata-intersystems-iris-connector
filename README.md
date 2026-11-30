@@ -8,6 +8,22 @@ except its licence text.
 Status: work in progress (spec 000, connector foundation). This README is a stub; the full
 documentation arrives with spec 009.
 
+> [!WARNING]
+> **TLS is not wired yet.** The connection form shows the SSL fields (`sslConfig`), but the connector
+> does not use them yet; spec 008 wires them to the driver. Until then:
+>
+> - if the IRIS superserver requires TLS, the connection fails after about 5 seconds with
+>   "Communication timed out";
+> - if TLS is optional on the server, the connector connects **without encryption**, credentials included,
+>   even with a CA certificate filled in.
+>
+> To use TLS now, use the driver's own settings:
+>
+> 1. Write an InterSystems TLS settings file that defines a configuration (for example `[omd]` with
+>    `VerifyPeer=2`, `VerifyHost=1` and `CAFile=<path>`).
+> 2. Point `ISC_SSLconfigurations` at that file in the ingestion container.
+> 3. Set `sslconfig` to the configuration name under **Connection Arguments**.
+
 ## Layout
 
 | Path | What it holds |
