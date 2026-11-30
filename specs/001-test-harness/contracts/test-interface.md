@@ -24,6 +24,35 @@ New needs go through the fixture owner.
 | `iris_admin_service_connection` | generated model `IrisConnection` for the administrator | setup, assertions, and tests that run as admin by design (`test_workflow.py`) |
 | `iris_admin_engine` | same, for admin | **only** for setup and assertions, never for the behavior under test |
 | `seeded` | `None` | CI and Makefile: runs `self_check` as admin and fails the session if it does not pass. Fallback: `load` first. Every integration test depends on it, directly or through the engines |
+| `iris_tls` | `tests.integration.iris.tls.IrisTls` | see [TLS](#tls-iris_tls) below; skips outside the `latest-em` cells |
+
+### TLS (`iris_tls`)
+
+Added for spec 008 (TLS wired to the driver). The fixture turns TLS on, as **optional**, on the cell's
+default superserver for the rest of the session, so connections without TLS keep working for every
+other test. It runs on the `latest-em` cells only (all three logins) and skips elsewhere with a reason.
+
+| Member | Meaning |
+|---|---|
+| `ca` | `KeyPair(certificate, key)`, PEM text: the CA that signed the server certificate. Use it as `sslConfig.caCertificate` |
+| `other_ca` | a CA that signed nothing on the server: validation must fail with it |
+| `client` | a client certificate and key signed by `ca`, for mutual TLS |
+| `client_certificate_required()` | context manager: within the block, the server requires a client certificate signed by `ca` |
+| `certificate_for_another_host()` | context manager: within the block, the server presents a certificate signed by `ca` for `wronghost.invalid`, so only a hostname check rejects it |
+
+How it works:
+
+- **Certificates.** They are generated for each session with `cryptography`, valid for one day. The server certificate names the cell's host, `localhost` and `127.0.0.1`.
+- **Setup without Docker.** The administrator, through the driver's Native API in `%SYS`, writes the server files under the manager directory (`omd-test-tls/`), creates the SSL configuration `OMDTestTLS`, and sets it on the default superserver (`Security.Servers`, `SSLSupportLevel=1`).
+- **Restore.** At session end the fixture restores the superserver's previous `SSLConfig` and `SSLSupportLevel`, and deletes the configuration and the files, even when tests fail.
+- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left.
+- **Connections.** Each operation opens its own administrator connection: a connection kept open across a change of the TLS settings stopped answering.
+- **Self-test.** `test_tls_fixture.py` checks the fixture through the driver alone, with its own settings file and no connector code:
+  - a connection without TLS still works;
+  - TLS works with `ca`, with `VerifyHost=1`;
+  - `other_ca` fails;
+  - the other-host certificate fails only with `VerifyHost=1`;
+  - mutual TLS fails without `client` and works with it.
 
 Private: `_iris_endpoint` yields `(host, port, tag, started_here)` and owns the fallback container
 lifecycle. `iris_cell` depends on `seeded`, so every test that asks for its cell checks the fixtures.
@@ -43,6 +72,8 @@ Run selection: `-m iris`.
 3. Never create IRIS users or datasets. Create objects only in `Scratch`, drop them in a `finally` or
    fixture teardown, and never assert on objects you did not create. Never create or drop
    `Scratch.Keep`: the loader owns it, and it keeps `Scratch` listed in the catalog (GAP-009).
+   Never change the instance's security or server settings, with one exception: the TLS settings,
+   only through `iris_tls`, which restores them.
 4. Need a new shared case? Add it to the fixture catalog (additive) in your spec's PR; the fixture
    owner reviews it.
 5. OpenMetadata's root integration conftest applies unchanged: `xdist_group("iris_suite")` is

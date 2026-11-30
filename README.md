@@ -87,7 +87,9 @@ on (`LOGINS`, `EXPECTED`); `fixtures/iris/seed.py` runs it.
 
 Rules for tests: branch on `iris_cell.is_admin` and `iris_cell.has_dict_grant`, never on login names;
 create objects only in the `Scratch` schema and never touch `Scratch.Keep`; never create users or
-grants. A new case goes into the shared fixtures, reviewed by the fixture owner.
+grants; change the instance's TLS settings only through the `iris_tls` fixture, which turns optional
+TLS on for the `latest-em` cells and restores the settings at the end. A new case goes into the shared
+fixtures, reviewed by the fixture owner.
 
 ## Licensing
 
