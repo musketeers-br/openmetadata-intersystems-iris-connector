@@ -1,5 +1,8 @@
 """Standalone reproductions for the upstream report drafts in README.md (next to this file).
 
+Run only against a throwaway instance: setup() and teardown() drop the logins gap_reader and
+gap_reader_dict and the tables of schemas GapRepro and GapRepro9 without checking who created them.
+
 They do not use the connector's fixtures: setup() creates schema GapRepro and two logins, and teardown()
 drops them. The interoperability table Ens_Util.LookupTable (GAP-007) comes with the Community image's USER.
 

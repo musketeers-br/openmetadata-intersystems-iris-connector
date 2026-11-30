@@ -30,7 +30,7 @@ at the top of their report because they give wrong data or block a least-privile
 - **IRIS and the official dialect.** The dialect and the driver have no public repository. Their licence is
   "InterSystems External Repository", and the package metadata gives `support@intersystems.com` as the
   contact. Reports A–C go through InterSystems support (WRC, which needs a support contract) or as a
-  Developer Community post. Henry decides which, and from which account.
+  Developer Community post. The maintainers choose which, and from which account.
 - **OpenMetadata.** A public GitHub tracker.
 - **dbt-iris.** The PyPI package 1.9.2 points to `github.com/caretdev/dbt-iris`. Issues are enabled
   (checked 2026-11-30). A maintainer answered issue #6 the same day (February 2025), but #7 (November 2025)
