@@ -21,8 +21,12 @@ documentation arrives with spec 009.
 >
 > 1. Write an InterSystems TLS settings file that defines a configuration (for example `[omd]` with
 >    `VerifyPeer=2`, `VerifyHost=1` and `CAFile=<path>`).
-> 2. Point `ISC_SSLconfigurations` at that file in the ingestion container.
+> 2. Set `ISC_SSLconfigurations` to that file's path wherever ingestion runs: in the ingestion
+>    container, or on the host if you run `metadata ingest` there.
 > 3. Set `sslconfig` to the configuration name under **Connection Arguments**.
+>
+> The settings file and every path in it (`CAFile`, and `CertFile` and `KeyFile` for a client
+> certificate) must exist where ingestion runs. In a container, mount them there.
 
 ## Layout
 
