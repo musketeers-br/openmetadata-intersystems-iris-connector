@@ -111,7 +111,8 @@ class IrisSampler(SQASampler):
         """
         dataset = self.raw_dataset
         if dataset is None:
-            return
+            # Never skip silently: without a dataset there is nothing to check, and nothing to profile either.
+            raise ValueError(f"Cannot check that {table_fqn(self.entity)} is readable: the sampler has no dataset")
         table = dataset.__table__
         statement = select(*table.columns).limit(0)
         try:
