@@ -36,7 +36,8 @@ class IrisLineageSource(LineageSource):
     def create(cls, config_dict, metadata: OpenMetadata, pipeline_name: str | None = None):
         """Create class instance"""
         config: WorkflowSource = WorkflowSource.model_validate(config_dict)
-        connection: IrisConnection = config.serviceConnection.root.config
+        service_connection = config.serviceConnection
+        connection = service_connection.root.config if service_connection is not None else None
         if not isinstance(connection, IrisConnection):
             raise InvalidSourceException(f"Expected IrisConnection, but got {connection}")
         source = cls(config, metadata)

@@ -109,7 +109,12 @@ class IrisSampler(SQASampler):
         rows (TOP 0) and uses the cataloged columns, so a column-level grant is checked on what was cataloged. Only a
         privilege refusal skips the table; any other error is raised.
         """
-        statement = select(*self.raw_dataset.__table__.columns).limit(0)
+        dataset = self.raw_dataset
+        if dataset is None:
+            # Never skip silently: without a dataset there is nothing to check, and nothing to profile either.
+            raise ValueError(f"Cannot check that {table_fqn(self.entity)} is readable: the sampler has no dataset")
+        table = dataset.__table__
+        statement = select(*table.columns).limit(0)
         try:
             with self.session_factory() as session:
                 session.execute(statement)
@@ -118,7 +123,6 @@ class IrisSampler(SQASampler):
             if PRIVILEGE_REFUSED not in reason:
                 raise
             first_line = reason.splitlines()[0]
-            table = self.raw_dataset.__table__
             message = f"IRIS-ACCESS: cannot read profile of {table.schema}.{table.name}: {first_line}"
             report_once(self.ometa_client, f"access:{table_fqn(self.entity)}", message)
             raise IrisSamplingSkippedError(message) from exc

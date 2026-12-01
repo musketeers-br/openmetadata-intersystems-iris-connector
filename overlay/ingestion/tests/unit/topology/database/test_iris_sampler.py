@@ -211,6 +211,15 @@ def test_privilege_refusal_skips_the_table_with_one_access_warning(status):
     ]
 
 
+def test_no_dataset_is_an_error():
+    sampler, statements = _sampler(Client()), []
+    sampler._table = None  # pylint: disable=protected-access
+    sampler.session_factory = lambda: _Session(None, statements)
+    with pytest.raises(ValueError, match=r"Cannot check that \S*Clinic\.Patient is readable"):
+        REAL_CHECK(sampler)
+    assert statements == []
+
+
 def test_other_errors_are_raised():
     sampler = _sampler(Client())
     sampler.session_factory = lambda: _Session(_refused("-400"), [])
