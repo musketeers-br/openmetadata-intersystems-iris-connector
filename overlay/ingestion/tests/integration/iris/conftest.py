@@ -22,6 +22,7 @@ IRIS Community container of IRIS_TAG, prepares it, loads the fixtures and remove
 
 Tests branch on `iris_cell.is_admin` / `iris_cell.has_dict_grant`, never on login names, create
 objects only in `Scratch` (never `Scratch.Keep`) and skip with a reason naming `iris_cell.name`.
+The instance's TLS settings change only through `iris_tls`.
 """
 
 import os
@@ -194,6 +195,29 @@ def iris_admin_engine(iris_admin_service_connection, seeded) -> Iterator[Engine]
     engine = IrisConnection(iris_admin_service_connection).client
     yield engine
     engine.dispose()
+
+
+TLS_TAG = "latest-em"
+
+
+@pytest.fixture(scope="session")
+def iris_tls(iris_cell):
+    """Optional TLS on the cell's IRIS for the session, with this session's certificates (tls.IrisTls).
+
+    Runs on the latest-em cells only. Connections without TLS keep working, so other tests are not
+    affected. At session end, the superserver's previous TLS settings come back, and the SSL
+    configuration and its files are deleted.
+    """
+    if iris_cell.tag != TLS_TAG:
+        pytest.skip(f"TLS tests run on the {TLS_TAG} cells only ({iris_cell.name})")
+    from tests.integration.iris.tls import IrisTls
+
+    tls = IrisTls(iris_cell.host, iris_cell.port, *_admin_credentials(os.environ))
+    try:
+        tls.start()
+        yield tls
+    finally:
+        tls.stop()
 
 
 # --- 006: profiler and data quality ---
