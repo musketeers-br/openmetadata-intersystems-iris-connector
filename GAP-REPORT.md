@@ -492,13 +492,20 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Component:** IRIS SQL
 - **IRIS tracks:** latest-em not reproduced; latest-cd reproduced; latest-preview reproduced
 - **Found in spec:** 006-profiler-dq
-- **Reproduction:** as `omd_reader`
+- **Reproduction:** as `omd_reader`, on a new connection. If the connection has already run the literal form,
+  the bound form reuses that cached query and works, so run the bound form first. The reuse is per
+  connection: on another new connection the bound form fails again.
 
   ```python
   import iris
-  cur = iris.connect("127.0.0.1", 1972, "USER", "omd_reader", "Reader123").cursor()
-  cur.execute("SELECT COALESCE(SUM(PatientId), 0) FROM Clinic.Patient")       # works
-  cur.execute("SELECT COALESCE(SUM(PatientId), ?) FROM Clinic.Patient", (0,))  # SQLCODE -378 on 2026.3
+  def cursor():
+      return iris.connect("127.0.0.1", 1972, "USER", "omd_reader", "Reader123").cursor()
+  bound = "SELECT COALESCE(SUM(PatientId), ?) FROM Clinic.Patient"
+  cur = cursor()
+  cur.execute(bound, (0,))                                               # SQLCODE -378 on 2026.3
+  cur.execute("SELECT COALESCE(SUM(PatientId), 0) FROM Clinic.Patient")  # works
+  cur.execute(bound, (0,))                                               # works on this connection
+  cursor().execute(bound, (0,))                                          # SQLCODE -378 again
   ```
 
 - **Expected:** a bound parameter takes the type of the other `COALESCE` arguments, as on 2026.1.
