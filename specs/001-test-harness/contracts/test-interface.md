@@ -45,7 +45,8 @@ How it works:
 - **Certificates.** They are generated for each session with `cryptography`, valid for one day. The server certificate names the cell's host, `localhost` and `127.0.0.1`.
 - **Setup without Docker.** The administrator, through the driver's Native API in `%SYS`, writes the server files under the manager directory (`omd-test-tls/`), creates the SSL configuration `OMDTestTLS`, and sets it on the default superserver (`Security.Servers`, `SSLSupportLevel=1`).
 - **Restore.** At session end the fixture restores the superserver's previous `SSLConfig` and `SSLSupportLevel`, and deletes the configuration and the files, even when tests fail.
-- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left.
+- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left. If `start()` fails before it records the previous settings, teardown does nothing, and the next session fixes what a killed session left.
+- **xdist.** pytest-xdist gives each worker its own session, so each worker would run its own `start()`, and one worker's teardown would undo another's setup. Every test in `tests/integration/iris/` is in `xdist_group("iris_suite")` (rule 5), this fixture's tests and 008's included. With `--dist loadgroup` they all run on one worker. Run with `-n` only together with `--dist loadgroup`. CI and `make test-cell` do not use xdist.
 - **Connections.** Each operation opens its own administrator connection: a connection kept open across a change of the TLS settings stopped answering.
 - **Self-test.** `test_tls_fixture.py` checks the fixture through the driver alone, with its own settings file and no connector code:
   - a connection without TLS still works;
@@ -77,7 +78,9 @@ Run selection: `-m iris`.
 4. Need a new shared case? Add it to the fixture catalog (additive) in your spec's PR; the fixture
    owner reviews it.
 5. OpenMetadata's root integration conftest applies unchanged: `xdist_group("iris_suite")` is
-   automatic, and image pulls are retried on transient registry errors.
+   automatic, by path, for every test in `tests/integration/iris/`, and image pulls are retried on
+   transient registry errors. The group takes effect only with `--dist loadgroup`. Session fixtures
+   (`seeded`, `iris_tls`) assume a single session, so under xdist always pass `--dist loadgroup`.
 6. Do not read `IRIS_*` variables in a test module. Spec 000's `test_connection.py` and
    `test_workflow.py` did this before the conftest existed, and 001 migrates both to `iris_cell` and
    `iris_service_connection` (FR-025, research R15).
