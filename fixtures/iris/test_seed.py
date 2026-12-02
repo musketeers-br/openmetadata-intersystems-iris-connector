@@ -116,8 +116,8 @@ def test_import_does_not_connect(monkeypatch):
     spec = importlib.util.spec_from_file_location("iris_fixture_seed_import_check", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.CATALOG_VERSION == 5
-    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5}
+    assert module.CATALOG_VERSION == 6
+    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5, 6}
     assert set(module.LOGINS) == {"admin", "reader", "reader_dict"}
 
 
@@ -416,3 +416,40 @@ def test_the_profiler_rows(seed_module, loaded, admin_conn):
     assert names < total and weights < total
     assert _one(cursor, "SELECT COUNT(*) FROM Clinic.Patient WHERE Weight <> ROUND(Weight, 0)")[0] > 0
     assert _one(cursor, "SELECT COUNT(*) FROM Clinic.Encounter WHERE SUBSTRING(Notes, 1, 20) = 'checkup'")[0] > 1
+
+
+# --- spec 007: Analytics (catalog v6) ------------------------------------------------------------
+
+ANALYTICS = (("Analytics", "patient_balance"), ("Analytics", "stg_active_patient"))
+
+
+def test_the_analytics_expectations(seed_module):
+    expected = seed_module.EXPECTED
+    assert "Analytics" in seed_module.READER_SCHEMAS
+    for key in ANALYTICS:
+        assert expected["objects"][key] == "BASE TABLE"
+        assert f"{key[0]}.{key[1]}" in expected["reader_tables"]
+        assert key not in expected["constraints"]
+    assert expected["columns"][ANALYTICS[0]] == [("PatientId", "integer"), ("FullName", "varchar"), ("Balance", "double")]
+    assert expected["columns"][ANALYTICS[1]] == [("PatientId", "integer"), ("FullName", "varchar")]
+    patients, encounters = seed_module.clinic_rows()
+    assert expected["rows"][ANALYTICS[0]] == len(patients) == 60
+    active = {e[1] for e in encounters if e[4] == 1}
+    assert expected["rows"][ANALYTICS[1]] == len(active) == 28
+    assert ANALYTICS[0][1] in " ".join(seed_module.CLEANUP_TABLES[:2]) and ANALYTICS[1][1] in " ".join(seed_module.CLEANUP_TABLES[:2])
+
+
+def test_the_analytics_tables_exist_and_both_readers_read_them(seed_module, loaded, admin_conn, connect):
+    cursor = admin_conn.cursor()
+    for schema, name in ANALYTICS:
+        assert _one(cursor, f'SELECT COUNT(*) FROM "{schema}"."{name}"')[0] == seed_module.EXPECTED["rows"][(schema, name)]
+    for login in seed_module.READERS:
+        account = seed_module.LOGINS[login]
+        conn = connect(account.user, account.password)
+        try:
+            for schema, name in ANALYTICS:
+                reader_cursor = conn.cursor()
+                reader_cursor.execute(f'SELECT COUNT(*) FROM "{schema}"."{name}"')
+                assert reader_cursor.fetchall()[0][0] > 0
+        finally:
+            conn.close()
