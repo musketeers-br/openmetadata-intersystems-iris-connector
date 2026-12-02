@@ -518,3 +518,61 @@ handles itself with nothing to report. An issue is opened only after both develo
   parameter again.
 - **User workaround:** none needed.
 - **Upstream:** not raised yet.
+
+### GAP-021 — dbt-iris materializes `view` models as tables
+
+- **Component:** dbt-iris
+- **IRIS tracks:** latest-em reproduced; latest-cd reproduced; latest-preview reproduced
+- **Found in spec:** 007-dbt-lineage
+- **Reproduction:** on a fixture instance loaded at catalog v6 (`make iris-up iris-seed`)
+
+  ```bash
+  make dbt-artifacts   # dbt build: stg_active_patient is declared materialized='view'
+  ```
+
+  ```python
+  import iris
+  cur = iris.connect("127.0.0.1", 11972, "USER", "_SYSTEM", "SYS").cursor()
+  cur.execute("SELECT TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'Analytics' AND TABLE_NAME = 'stg_active_patient'")
+  print(cur.fetchall())  # (('BASE TABLE',),)
+  cur.execute("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.VIEWS WHERE TABLE_SCHEMA = 'Analytics'")
+  print(cur.fetchall())  # () : no view row
+  ```
+
+- **Expected:** a dbt model with `materialized='view'` is created as a view.
+- **Actual:** dbt reports "created sql view model", but IRIS holds a `BASE TABLE` and `INFORMATION_SCHEMA.VIEWS`
+  has no row for it. Its catalog entry says `table`.
+- **Connector behavior:** none. The relation is ingested as the table it is (`tableType = Regular`), and dbt
+  ingestion attaches its lineage and descriptions to that table.
+- **User workaround:** none needed; do not rely on dbt `view` models being views in IRIS.
+- **Upstream:** not raised yet.
+
+### GAP-022 — dbt-iris vendors an unversioned copy of the driver instead of depending on it
+
+- **Component:** dbt-iris
+- **IRIS tracks:** latest-em reproduced; latest-cd reproduced; latest-preview reproduced
+- **Found in spec:** 007-dbt-lineage
+- **Reproduction:** in a fresh environment, with the repository's fixture instance loaded
+
+  ```bash
+  uv venv --python 3.11 /tmp/dbt-only && uv pip install --python /tmp/dbt-only/bin/python dbt-iris==1.9.2
+  uv pip list --python /tmp/dbt-only/bin/python | grep -i -E 'intersystems|sqlalchemy'   # nothing
+  /tmp/dbt-only/bin/python -c "import intersystems_iris.dbapi._DBAPI"                      # ok
+  /tmp/dbt-only/bin/python -c "import iris"        # fails: Please set IRISINSTALLDIR environment variable
+  DBT_PROFILES_DIR=fixtures/dbt /tmp/dbt-only/bin/dbt debug --project-dir fixtures/dbt     # Connection test: OK
+  ```
+
+- **Expected:** dbt-iris declares `intersystems-irispython` as a dependency, so the driver is installed once, with a
+  version, and `import iris` works. The official wheel has only `iris` and `irisnative`; it has no `intersystems_iris`
+  package, so installing it next to dbt-iris does not replace the vendored copy.
+- **Actual:** the wheel copies `intersystems_iris/`, `irisnative/` and a four-file `iris/` stub into site-packages and
+  declares no driver dependency. No package or version is listed. `intersystems_iris` has no counterpart
+  in the official wheel; the `iris` stub raises without `IRISINSTALLDIR`. dbt only imports `intersystems_iris.dbapi`, so
+  it works. The vendored `iris/__init__.py` and `irisnative/_IRISNative.py` differ from the official wheel's and
+  `irisnative/__init__.py` is identical, so installing the official wheel next to it makes the two packages overwrite each
+  other's files, and the last one installed wins (the dbt-iris stub, in a venv built from `requirements.txt` with the
+  driver pinned).
+- **Connector behavior:** none. The sample project does not install the official driver in its own environment
+  (spec 007, research R6): the pin would not replace the vendored copy and would only mix two sets of files.
+- **User workaround:** none needed for dbt. Do not install dbt-iris in the connector's environment (ADR-0002, ADR-0011).
+- **Upstream:** not raised yet.

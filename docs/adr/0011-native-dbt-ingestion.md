@@ -1,6 +1,6 @@
 # ADR-0011 — dbt via OpenMetadata's native dbt ingestion
 
-- **Status:** Accepted; the dbt-iris FQN output is confirmed in spec 007 (SPIKE-05) · **Date:** 2026-11-24 · **Deciders:** Henry Pereira, Henrique Dias
+- **Status:** Accepted; the dbt-iris FQN output is confirmed by SPIKE-05 in spec 007 (2026-11-28) · **Date:** 2026-11-24 · **Deciders:** Henry Pereira, Henrique Dias
 - **Spine:** AD-11 · **Binds:** FR-18 · **Constitution:** I
 
 ## Context
@@ -17,6 +17,7 @@ OpenMetadata's dbt ingestion reads `manifest.json`, `catalog.json` and `run_resu
 ## Consequences
 
 - Spec 007 is mostly fixtures, configuration, tests and docs. Connector code changes only if FQN matching reveals a mapping bug, and that fix belongs to ADR-0004 / ADR-0005.
+- dbt-iris builds `view` models as tables (GAP-021), and it vendors an unversioned copy of the driver instead of depending on it (GAP-022).
 - Table-level lineage is the target. Column-level lineage is whatever OpenMetadata derives from the artifacts.
 
 ## Validation
