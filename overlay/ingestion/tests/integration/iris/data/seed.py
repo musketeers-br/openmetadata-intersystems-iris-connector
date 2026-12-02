@@ -13,8 +13,9 @@ Shared IRIS fixtures for the connector's tests: the fixture catalog, its loader 
 
 The loader drops and recreates every fixture object, row, login and grant in one Namespace, then
 verifies the result (checks C1-C12). Running it twice gives the same state. It uses only the official
-driver (`import iris`, SQL plus its Native API for the classes of catalog v7), imported inside functions, so importing this module has no side effects and
-needs no driver (the integration conftest reads `LOGINS` from it).
+driver (`import iris`, SQL plus its Native API for the classes of catalog v7), imported inside
+functions, so importing this module has no side effects and needs no driver (the integration conftest
+reads `LOGINS` from it).
 
 Script use: `python seed.py`, configured by IRIS_HOST (127.0.0.1), IRIS_PORT (1972), IRIS_NAMESPACE
 (USER), IRIS_ADMIN_USER (_SYSTEM), IRIS_ADMIN_PASSWORD (SYS) and IRIS_WAIT_SECONDS (60).
@@ -263,6 +264,10 @@ CLEANUP_TABLES = (
     "Restricted.Hidden",
 )
 # Classes left once their tables are dropped (no table, so no DROP TABLE): deleted with the Native API.
+# A load stopped between the class compile and the rows needs no extra entry here. The next cleanup
+# drops AI.InheritedVector (DdlAllowed, so the class goes with it) and deletes AI.VectorBase. If only an
+# uncompiled AI.InheritedVector definition is left, its DROP TABLE finds no table and is skipped, and
+# _compile_classes overwrites that definition before compiling.
 CLEANUP_CLASSES = ("AI.VectorBase",)
 
 PK = "PRIMARY KEY"
