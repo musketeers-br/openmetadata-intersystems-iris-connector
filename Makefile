@@ -22,7 +22,7 @@ TAG ?= latest-em
 LOGIN ?= reader
 PORT ?= 11972
 FIXTURES_PYTHON ?= $(if $(wildcard .om/env/bin/python),.om/env/bin/python,python3)
-.PHONY: om-test-deps iris-up iris-seed iris-down test-cell
+.PHONY: om-test-deps iris-up iris-seed iris-down test-cell dbt-artifacts
 
 # make om-import already ends with this; run it by hand only after syncing .om/env some other way.
 om-test-deps:
@@ -40,3 +40,7 @@ iris-down:
 test-cell: om-test-deps iris-up iris-seed
 	@cd .om/ingestion && IRIS_HOST=127.0.0.1 IRIS_PORT=$(PORT) IRIS_TAG=$(TAG) IRIS_LOGIN=$(LOGIN) \
 		../env/bin/python -m pytest tests/integration/iris -m iris -rs
+
+# Spec 007: build the sample dbt project against the fixture IRIS (after make iris-up iris-seed), then make om-export.
+dbt-artifacts:
+	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(PORT) FIXTURES_PYTHON=$(FIXTURES_PYTHON) fixtures/dbt/build-artifacts.sh

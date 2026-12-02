@@ -1,0 +1,13 @@
+version: 2
+sources:
+  - name: clinic
+    schema: Clinic
+    quoting: {database: false, schema: true, identifier: true}
+    tables:
+      - name: Patient
+      - name: Encounter
+  - name: billing
+    schema: Billing
+    quoting: {database: false, schema: true, identifier: true}
+    tables:
+      - name: Patient

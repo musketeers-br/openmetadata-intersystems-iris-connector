@@ -1,0 +1,9 @@
+name: iris_fixture
+version: "1.0.0"
+config-version: 2
+profile: iris_fixture
+model-paths: ["models"]
+macro-paths: ["macros"]
+models:
+  iris_fixture:
+    +schema: Analytics

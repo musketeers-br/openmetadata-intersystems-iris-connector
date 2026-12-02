@@ -1,0 +1,13 @@
+# Test-only credentials of the fixture IRIS instance (fixtures/iris/start-iris.sh). Never use real ones here.
+iris_fixture:
+  target: dev
+  outputs:
+    dev:
+      type: iris
+      host: "{{ env_var('IRIS_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('IRIS_PORT', '11972') | as_number }}"
+      namespace: USER
+      schema: Analytics
+      user: "{{ env_var('IRIS_USER', '_SYSTEM') }}"
+      pass: "{{ env_var('IRIS_PASSWORD', 'SYS') }}"
+      threads: 1
