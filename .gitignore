@@ -16,3 +16,10 @@ __pycache__/
 .idea/
 .vscode/
 .specify/feature.json
+
+# 007: sample dbt project (separate environment and build output)
+fixtures/dbt/.venv/
+fixtures/dbt/target/
+fixtures/dbt/logs/
+fixtures/dbt/dbt_packages/
+fixtures/dbt/.user.yml

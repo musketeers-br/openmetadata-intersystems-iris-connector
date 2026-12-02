@@ -105,6 +105,12 @@ expected and the actual value), 2 when IRIS is unreachable or not prepared (run 
 `overlay/ingestion/tests/integration/iris/data/seed.py`, which also holds the catalog tests assert
 on (`LOGINS`, `EXPECTED`); `fixtures/iris/seed.py` runs it.
 
+**dbt artifacts** (spec 007). The dbt lineage tests read three committed artifacts built from the sample project in
+`fixtures/dbt/`. After `make iris-up iris-seed`, `make dbt-artifacts` rebuilds them and `make om-export` copies them
+into `overlay/`. dbt runs in its own environment, `fixtures/dbt/.venv`, never in `.om/env`; CI uses the committed
+artifacts and never runs dbt. Part B of `test_dbt.py` needs an OpenMetadata server built from the overlay and skips
+without `OM_HOST_PORT` and `OM_JWT`. See `fixtures/dbt/README.md`.
+
 Rules for tests: branch on `iris_cell.is_admin` and `iris_cell.has_dict_grant`, never on login names;
 create objects only in the `Scratch` schema and never touch `Scratch.Keep`; never create users or
 grants; change the instance's TLS settings only through the `iris_tls` fixture, which turns optional

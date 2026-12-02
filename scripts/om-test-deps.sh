@@ -21,7 +21,7 @@ pins="$("$OM_PY" - "$LOCK" <<'PY'
 import sys
 import tomllib
 
-want = ("intersystems-irispython", "sqlalchemy-intersystems-iris", "testcontainers")
+want = ("intersystems-irispython", "sqlalchemy-intersystems-iris", "testcontainers", "collate-dbt-artifacts-parser")
 with open(sys.argv[1], "rb") as stream:
     found = {p["name"]: p["version"] for p in tomllib.load(stream)["package"] if p["name"] in want}
 missing = [name for name in want if name not in found]
@@ -36,6 +36,6 @@ PY
 "$OM_PY" - <<'PY'
 from importlib.metadata import version
 
-for name in ("intersystems-irispython", "sqlalchemy-intersystems-iris", "testcontainers"):
+for name in ("intersystems-irispython", "sqlalchemy-intersystems-iris", "testcontainers", "collate-dbt-artifacts-parser"):
     print(f"om-test-deps: {name} {version(name)}")
 PY

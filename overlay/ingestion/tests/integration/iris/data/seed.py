@@ -32,7 +32,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-CATALOG_VERSION = 5
+CATALOG_VERSION = 6
 VERSION_HISTORY = {
     1: "spec 001: Clinic, Billing, AI, Scratch (sentinel Scratch.Keep); omd_reader, omd_reader_dict",
     2: "spec 003: Types.AllTypes, one column per DATA_TYPE the IRIS SQL catalog reports",
@@ -41,6 +41,8 @@ VERSION_HISTORY = {
     4: "spec 004: AI.Embedding.Vec4 VECTOR(INT, 4) and AI.Embedding.vec_low VECTOR(FLOAT, 2)",
     5: "spec 006: Clinic.Patient and Clinic.Encounter grown to 60 deterministic rows each (NULLs, duplicates, "
     "fractional Weight, stream Notes) for the profiler",
+    6: "spec 007: Analytics.patient_balance and Analytics.stg_active_patient (the dbt sample models' relations, "
+    "both tables, GAP-021); SELECT on schema Analytics for both readers",
 }
 
 
@@ -174,11 +176,21 @@ ROWS: list[tuple[str, tuple]] = [
     ("INSERT INTO Restricted.Hidden (Id) VALUES (?)", (1,)),
 ]
 
+# Spec 007: the relations the dbt sample project builds. Same statements as fixtures/dbt/models, created here
+# so every cell has them. Quoted lower-case names, as dbt-iris creates them (the FQNs must match). The CTAS
+# statements run after the Clinic and Billing rows.
+DERIVED: list[str] = [
+    'CREATE TABLE "Analytics"."patient_balance" AS SELECT p.PatientId, p.FullName, b.Balance '
+    "FROM Clinic.Patient p LEFT JOIN Billing.Patient b ON b.Code = 'B-' || CAST(p.PatientId AS VARCHAR(10))",
+    'CREATE TABLE "Analytics"."stg_active_patient" AS SELECT DISTINCT p.PatientId, p.FullName '
+    "FROM Clinic.Patient p JOIN Clinic.Encounter e ON e.PatientId = p.PatientId WHERE e.Active = 1",
+]
+
 READERS = ("reader", "reader_dict")
 # The one optional dictionary grant (ADR-0007, SPIKE-03): the dialect's full reflection and VECTOR detail read
 # PropertyDefinition only. Until catalog v3, omd_reader_dict also held %Dictionary.CompiledProperty.
 DICTIONARY_TABLES = ("%Dictionary.PropertyDefinition",)
-READER_SCHEMAS = ("Clinic", "Billing", "AI", "Types")
+READER_SCHEMAS = ("Clinic", "Billing", "AI", "Types", "Analytics")
 
 GRANTS: list[str] = [
     f"GRANT SELECT ON SCHEMA {schema} TO {LOGINS['reader'].user}, {LOGINS['reader_dict'].user}"
@@ -200,6 +212,8 @@ GRANTS += RESTRICTED_GRANTS
 # Dropped in this order (view first, then FK-safe); Scratch tables are found at run time.
 CLEANUP_VIEWS = ("Clinic.ActivePatient",)
 CLEANUP_TABLES = (
+    '"Analytics"."patient_balance"',
+    '"Analytics"."stg_active_patient"',
     "Clinic.Encounter",
     "Clinic.Patient",
     "Billing.Patient",
@@ -226,6 +240,8 @@ EXPECTED: dict = {
         ("Clinic", "ActivePatient"): "VIEW",
         ("Scratch", "Keep"): "BASE TABLE",
         ("Types", "AllTypes"): "BASE TABLE",
+        ("Analytics", "patient_balance"): "BASE TABLE",
+        ("Analytics", "stg_active_patient"): "BASE TABLE",
         ("Restricted", "Secret"): "BASE TABLE",
         ("Restricted", "ColumnGrant"): "BASE TABLE",
         ("Restricted", "Hidden"): "BASE TABLE",
@@ -253,6 +269,8 @@ EXPECTED: dict = {
             ("vec_low", "varchar"),
         ],
         ("Clinic", "ActivePatient"): [("PatientId", "integer"), ("FullName", "varchar")],
+        ("Analytics", "patient_balance"): [("PatientId", "integer"), ("FullName", "varchar"), ("Balance", "double")],
+        ("Analytics", "stg_active_patient"): [("PatientId", "integer"), ("FullName", "varchar")],
         ("Scratch", "Keep"): [("Id", "integer")],
         ("Types", "AllTypes"): [
             ("Id", "integer"),
@@ -298,13 +316,22 @@ EXPECTED: dict = {
         ("Billing", "Patient"): 1,
         ("AI", "Embedding"): 1,
         ("Types", "AllTypes"): 1,
+        ("Analytics", "patient_balance"): len(clinic_rows()[0]),
+        ("Analytics", "stg_active_patient"): len({e[1] for e in clinic_rows()[1] if e[4] == 1}),
         ("Restricted", "Secret"): 1,
         ("Restricted", "ColumnGrant"): 1,
         ("Restricted", "Hidden"): 1,
     },
     "view_sources": {("Clinic", "ActivePatient"): ("Clinic.Patient", "Clinic.Encounter")},
     "scratch_tables": ["Keep"],
-    "reader_tables": ("Clinic.Patient", "Billing.Patient", "AI.Embedding", "Types.AllTypes"),
+    "reader_tables": (
+        "Clinic.Patient",
+        "Billing.Patient",
+        "AI.Embedding",
+        "Types.AllTypes",
+        "Analytics.patient_balance",
+        "Analytics.stg_active_patient",
+    ),
     "refused_writes": (
         "INSERT INTO Clinic.Patient (PatientId, FullName) VALUES (99, 'Refused')",
         "CREATE TABLE Scratch.ReaderProbe (Id INT)",
@@ -452,6 +479,8 @@ def _create(cursor) -> None:
         _execute(cursor, statement)
     for statement, params in ROWS:
         _execute(cursor, statement, params)
+    for statement in DERIVED:
+        _execute(cursor, statement)
     for login in READERS:
         _execute(cursor, f"CREATE USER {LOGINS[login].user} IDENTIFIED BY {LOGINS[login].password}")
     for statement in GRANTS:

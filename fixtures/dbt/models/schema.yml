@@ -1,0 +1,16 @@
+version: 2
+models:
+  - name: stg_active_patient
+    description: Patients with at least one active encounter.
+    columns:
+      - name: PatientId
+        description: Patient identifier.
+        data_tests: [not_null, unique]
+  - name: patient_balance
+    description: Each clinic patient with the billing balance, when there is one.
+    columns:
+      - name: PatientId
+        description: Patient identifier.
+        data_tests: [not_null]
+      - name: Balance
+        description: Billing balance, empty when the patient has no billing row.
