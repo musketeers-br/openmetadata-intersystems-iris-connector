@@ -58,7 +58,8 @@ Run the GAP-021 and GAP-022 reproductions from `GAP-REPORT.md` on `latest-em`, `
 grep -rli dbt overlay/ingestion/src/metadata/ingestion/source/database/iris/
 ```
 
-Expected: no output. `.om/env` lists no `dbt-*` package; `fixtures/dbt/.venv` lists no `sqlalchemy-iris`.
+Expected: no output. `.om/env` has no `dbt-iris` (its `dbt-core` comes from OpenMetadata's own
+`collate-data-diff`, not from this spec); `fixtures/dbt/.venv` lists no `sqlalchemy-iris`.
 
 ## For spec 008 (connector docs)
 

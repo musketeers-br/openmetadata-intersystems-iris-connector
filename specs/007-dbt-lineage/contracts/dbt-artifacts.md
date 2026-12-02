@@ -28,8 +28,9 @@
 Regenerating with no project or fixture change may change only these fields:
 - `metadata.generated_at`, `metadata.invocation_id`, `metadata.invocation_started_at` and
   `metadata.run_started_at` (when present), in all three files;
+- in `manifest.json`: `created_at` of every node, source and macro (dbt stamps the parse time);
 - in `run_results.json`: `elapsed_time`, and per result `timing`, `execution_time`, `thread_id` and
-  `adapter_response`.
+  `adapter_response`; the keys of `args` may also come out in another order, with the same content.
 
 Any other change is a real change and is reviewed as one.
 

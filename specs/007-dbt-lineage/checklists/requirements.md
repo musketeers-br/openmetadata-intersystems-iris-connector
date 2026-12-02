@@ -54,4 +54,16 @@
   3. The full ingestion test (FR-018) needs an OpenMetadata server and is skipped in CI, as in spec 002;
      every cell runs only the artifact check (FR-017). Adding a server to CI is a separate decision
      (billed minutes and disk).
+- Final validation (T029, 2026-12-01, rebased on main 0679111, `latest-em` only, local server):
+  - [x] SC-001: 5 of 5 nodes matched by full name, as `admin` and as `reader` (`test_dbt.py` part B).
+  - [x] SC-002: exactly 4 `DbtLineage` edges after one run and after a second run.
+  - [x] SC-003: model and column descriptions on the model tables; `Clinic.Patient` unchanged.
+  - [x] SC-004: 3 of 3 dbt tests are test cases with `Success`.
+  - [ ] SC-005: open until the pull request's CI matrix is green (part A passed locally on `latest-em`
+    as `admin`, `reader` and `reader_dict`).
+  - [x] SC-006: `make dbt-artifacts` regenerates the artifacts in seconds; only allowed fields change.
+  - [x] SC-007: with `Analytics` excluded, each model FQN is in a warning and the run ends without error.
+  - [x] SC-008: no dbt reference under `iris/` (Q6); GAP-021 and GAP-022 pass `test_gap_report.py`.
+  - Gates T001 and T002 closed. Q5 reproduced both gaps on `latest-em` only (the other tracks were not
+    started, to save disk; the gap entries keep the earlier results for `latest-cd` and `latest-preview`).
 - Not changed: specs 000..006. Fixture and gap-report changes are additive.

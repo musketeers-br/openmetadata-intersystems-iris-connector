@@ -152,14 +152,14 @@
 - [X] T022 [P] Update `docs/adr/0011-native-dbt-ingestion.md` (FR-021): the status line says "confirmed by SPIKE-05 in spec 007 (2026-11-28)", and the Consequences gain GAP-021 (view models are tables) and GAP-022 (dbt-iris vendors an unversioned copy of the driver). Accept: the ADR names both gap ids and nothing else in it changes
 - [X] T023 [P] Add to `README.md` "Running tests" (FR-022) a short "dbt artifacts" paragraph: `make dbt-artifacts` after `make iris-up iris-seed`, then `make om-export`; the separate environment; and that part B of `test_dbt.py` needs a server. Accept: the commands match `fixtures/dbt/README.md`
 - [X] T024 [P] Docs note for spec 008 (FR-022): check that the "For spec 008" section of `specs/007-dbt-lineage/quickstart.md` matches what T015–T021 showed, and correct it if not. That covers `namespace`, the separate environment, GAP-021, GAP-022, `SELECT` on the models' schema, and keeping the build's `run_results.json`. Accept: every bullet points to a passing test or a gap entry (the warning bullet is shown by part B only after T019)
-- [ ] T025 ~~Mirror the catalog in the planning repository's fixtures contract~~. **Not applicable: is-omd frozen (user decision, 2026-11-28).** This repository is the only source: catalog v6 is documented by `VERSION_HISTORY`, `EXPECTED` and data-model (FR-009).
-- [ ] T026 ~~Reserve GAP-021 and GAP-022 in the planning repository's gap-report contract~~. **Not applicable: is-omd frozen (user decision, 2026-11-28).** This repository is the only source: GAP-021 and GAP-022 are in `GAP-REPORT.md`, whose numbering gives the next free id (GAP-023).
-- [ ] T027 ~~Add a note to the planning repository's warnings contract~~. **Not applicable: is-omd frozen (user decision, 2026-11-28).** This repository is the only source: the framework's unmatched-model message is described in research R7 and asserted on its FQN in T018.
+- [ ] T025 ~~Mirror the catalog in the planning repository's fixtures contract~~. **Not applicable: planning repository frozen (user decision, 2026-11-28).** This repository is the only source: catalog v6 is documented by `VERSION_HISTORY`, `EXPECTED` and data-model (FR-009).
+- [ ] T026 ~~Reserve GAP-021 and GAP-022 in the planning repository's gap-report contract~~. **Not applicable: planning repository frozen (user decision, 2026-11-28).** This repository is the only source: GAP-021 and GAP-022 are in `GAP-REPORT.md`, whose numbering gives the next free id (GAP-023).
+- [ ] T027 ~~Add a note to the planning repository's warnings contract~~. **Not applicable: planning repository frozen (user decision, 2026-11-28).** This repository is the only source: the framework's unmatched-model message is described in research R7 and asserted on its FQN in T018.
 
 ## Phase 8: Polish and final validation
 
 - [X] T028 Run `make py_format` in `.om/ingestion`, then `make om-export` and `make om-check` twice. Run `pytest fixtures -q` and `make test-cell` for `latest-em` and `latest-cd` as `admin`, `reader` and `reader_dict`. Accept: `om-check` reports no diff both times, and all tests pass, with part B skipped only for the missing server
-- [ ] T029 Final validation: run quickstart Q1–Q6 end to end on the final branch. Then tick SC-001..SC-008 in `specs/007-dbt-lineage/checklists/requirements.md`, or list what remains open. SC-005 (part A on the six blocking cells in CI) can only be shown after the push, so it stays open until the pull request's matrix run is green. Confirm that gates T001 and T002 are closed, and that `GAP-REPORT.md` holds GAP-021 and GAP-022, before the pull request. Accept: Q6 finds no dbt reference in `iris/`; each SC is ticked or listed with the reason
+- [X] T029 Final validation: run quickstart Q1–Q6 end to end on the final branch. Then tick SC-001..SC-008 in `specs/007-dbt-lineage/checklists/requirements.md`, or list what remains open. SC-005 (part A on the six blocking cells in CI) can only be shown after the push, so it stays open until the pull request's matrix run is green. Confirm that gates T001 and T002 are closed, and that `GAP-REPORT.md` holds GAP-021 and GAP-022, before the pull request. Accept: Q6 finds no dbt reference in `iris/`; each SC is ticked or listed with the reason
 
 ## Dependencies & execution order
 
@@ -170,7 +170,7 @@
 - **Phase 4 (T014–T017)**: T014 after T012, then T015 → T016, and T015 → T017.
 - **Phase 5 (T018–T019)**: after T015; T018 → T019.
 - **Phase 6 (T020–T021)**: T020 after T015; T021 after T020 and T010.
-- **Phase 7 (T022–T024)**: after T019 and T021; parallel. T025–T027 are not applicable (is-omd frozen, 2026-11-28).
+- **Phase 7 (T022–T024)**: after T019 and T021; parallel. T025–T027 are not applicable (planning repository frozen, 2026-11-28).
 - **Phase 8**: T028 after everything else, then T029 last.
 
 ### Parallel opportunities
