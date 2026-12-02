@@ -11,8 +11,8 @@ export IRIS_HOST="${IRIS_HOST:-127.0.0.1}" IRIS_PORT="${IRIS_PORT:-11972}"
 # Guard: dbt only runs against an instance loaded at the catalog this project expects.
 last="$("$PY" "$ROOT/fixtures/iris/seed.py" | tail -n 1)"
 case "$last" in
-  "FIXTURES OK v6"*) ;;
-  *) echo "dbt-artifacts: the fixture loader did not end with 'FIXTURES OK v6': $last" >&2; exit 1 ;;
+  "FIXTURES OK v7"*) ;;
+  *) echo "dbt-artifacts: the fixture loader did not end with 'FIXTURES OK v7': $last" >&2; exit 1 ;;
 esac
 
 [ -x "$HERE/.venv/bin/dbt" ] || {

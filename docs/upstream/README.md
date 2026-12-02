@@ -230,8 +230,9 @@ WHERE TABLE_SCHEMA = 'GapRepro' AND TABLE_NAME = 'Emb' AND COLUMN_NAME = 'Vec'
 ```
 
 - **Expected:** a type that says VECTOR, with the element type and dimension.
-- **Actual:** `varchar`, length 1037. The element type and dimension are only in
-  `%Dictionary.PropertyDefinition`, which needs a separate grant.
+- **Actual:** `varchar`, length 1037. The element type and dimension are only in the class
+  dictionary, which needs a separate grant: `%Dictionary.CompiledProperty`, the only table that also
+  lists a VECTOR property a class inherits (`%Dictionary.PropertyDefinition` lists only declared ones).
 
 ### B6 (GAP-009): a schema without tables is not in `INFORMATION_SCHEMA.SCHEMATA`
 

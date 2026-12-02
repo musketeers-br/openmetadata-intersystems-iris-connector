@@ -196,31 +196,46 @@ VECTOR_ELEMENT_TYPES: dict[str, VectorElement] = {
 
 class VectorFacts(NamedTuple):
     element: str  # the DATATYPE parameter, upper case
-    dimension: int
+    dimension: int | None  # None: a VECTOR declared without a length
 
 
 def parse_vector_parameters(raw: str | None) -> VectorFacts | None:
     """
-    A %Library.Vector property's Parameters ("DATATYPE,DOUBLE,LEN,3"): comma-separated key/value pairs, keys matched
-    case-insensitively. None when DATATYPE or a positive LEN is missing, or the pairs do not pair up.
+    A %Library.Vector property's Parameters: comma-separated key/value pairs, keys matched case-insensitively.
+    CompiledProperty lists every parameter, empty ones included ("CAPTION,,DATATYPE,DOUBLE,...,LEN,3,...").
+    A VECTOR declared without a length has no LEN, or an empty one: its dimension is None. None when DATATYPE is
+    missing, LEN is set but not a positive integer, or the pairs do not pair up.
     """
     items = [item.strip() for item in (raw or "").split(",")]
     if len(items) < 2 or len(items) % 2:
         return None
     pairs = {key.upper(): value for key, value in zip(items[0::2], items[1::2], strict=True)}
     element, length = pairs.get("DATATYPE", ""), pairs.get("LEN", "")
-    if not element or not length.isdigit() or int(length) <= 0:
+    if not element:
+        return None
+    if not length:
+        return VectorFacts(element.upper(), None)
+    if not length.isdigit() or int(length) <= 0:
         return None
     return VectorFacts(element.upper(), int(length))
 
 
+def _vector_display(element: str, dimension: int | None) -> str:
+    return f"VECTOR({element})" if dimension is None else f"VECTOR({element}, {dimension})"
+
+
 def resolve_vector(facts: VectorFacts) -> ResolvedType:
-    """ARRAY of the element type, shown as VECTOR(<TYPE>, <dim>) (ADR-0007). An unknown element is ARRAY of UNKNOWN."""
+    """
+    ARRAY of the element type, shown as VECTOR(<TYPE>, <dim>) (ADR-0007), or VECTOR(<TYPE>) without a length. An
+    unknown element is ARRAY of UNKNOWN.
+    """
     element = VECTOR_ELEMENT_TYPES.get(facts.element)
     if element is None:
-        return ResolvedType(sqltypes.ARRAY(iris_unmapped_type()), f"VECTOR({facts.element}, {facts.dimension})", False)
+        return ResolvedType(
+            sqltypes.ARRAY(iris_unmapped_type()), _vector_display(facts.element, facts.dimension), False
+        )
     return ResolvedType(
-        sqltypes.ARRAY(element.item_type()), f"VECTOR({element.data_type.value}, {facts.dimension})", known=True
+        sqltypes.ARRAY(element.item_type()), _vector_display(element.data_type.value, facts.dimension), known=True
     )
 
 
@@ -243,7 +258,7 @@ def native_vector(raw: str) -> ResolvedType | None:
 def vector_grant_message(username: str, reason: str | None = None) -> str:
     """The one hint per run when the dictionary cannot be read (review decision of 2026-11-26: conditional text)."""
     message = (
-        f"IRIS-VECTOR-GRANT: if this Namespace has VECTOR columns, GRANT SELECT ON %Dictionary.PropertyDefinition "
+        f"IRIS-VECTOR-GRANT: if this Namespace has VECTOR columns, GRANT SELECT ON %Dictionary.CompiledProperty "
         f"TO {username} to catalog their element type and dimension"
     )
     return f"{message} — {reason}" if reason else message

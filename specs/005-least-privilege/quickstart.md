@@ -19,7 +19,8 @@ CREATE USER omd_ingest IDENTIFIED BY "<password>"
 | Profiler | the same `SELECT` | the table gets one `IRIS-ACCESS: cannot read profile of …` warning and is not profiled; with a column-level grant it is profiled on those columns, without a row count | spec 006, all tracks; see its [supported-metrics matrix](../006-profiler-dq/quickstart.md#supported-metrics-matrix-for-spec-008) |
 | Data-quality tests | the same `SELECT` | the table's tests are not run, with the same `IRIS-ACCESS` warning | spec 006, all tracks |
 | dbt lineage | none in IRIS (expected; dbt artifacts are read outside IRIS) | — | spec 007 |
-| VECTOR element type and dimension (optional) | `GRANT SELECT ON %Dictionary.PropertyDefinition TO omd_ingest` | VECTOR columns are cataloged as `VARCHAR`, with one `IRIS-VECTOR-GRANT` hint per run | spec 004, all tracks; see its [VECTOR columns note](../004-vector-enrichment/quickstart.md#vector-columns-docs-note-for-spec-008) |
+| VECTOR element type and dimension (optional) | `GRANT SELECT ON %Dictionary.CompiledProperty TO omd_ingest` | VECTOR columns are cataloged as `VARCHAR`, with one `IRIS-VECTOR-GRANT` hint per run | spec 004 (revision 2, catalog v7), all tracks; see its [VECTOR columns note](../004-vector-enrichment/quickstart.md#vector-columns-docs-note-for-spec-008) |
+| Dialect's full reflection: calculated columns, index details (optional) | `GRANT SELECT ON %Dictionary.PropertyDefinition TO omd_ingest` | ingestion works; the dialect reflects without the dictionary, and Test Connection's optional "class dictionary" step reports the grant | spec 000, GAP-005 |
 
 The `SELECT` can also be granted table by table (`GRANT SELECT ON Sales.Orders TO omd_ingest`); then
 only those tables are cataloged.

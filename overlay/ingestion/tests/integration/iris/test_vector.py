@@ -11,7 +11,9 @@
 """
 VECTOR enrichment against a real IRIS (spec 004, ADR-0007). The connector's column read runs as the framework runs it
 per table, without an OpenMetadata server, for the cell's login (conftest: `iris_cell`, `iris_engine`). With the
-dictionary grant, AI.Embedding's VECTOR columns are ARRAY of their element type; without it, VARCHAR and one hint.
+CompiledProperty grant, every fixture VECTOR column is ARRAY of its element type: AI.Embedding's, the one
+AI.InheritedVector inherits from a superclass, and AI.UnsizedVector's (no length, so no dimension). Without the grant,
+VARCHAR and one hint.
 """
 
 from types import SimpleNamespace
@@ -26,8 +28,15 @@ from metadata.ingestion.source.database.iris.metadata import IrisSource
 pytestmark = pytest.mark.iris
 
 SERVICE = "iris_test"
-# The SQL catalog's varchar length of each fixture VECTOR column (spec 004, research R1).
-CATALOG_LENGTHS = {"Vec": 1037, "Vec4": 83, "vec_low": 691}
+# The SQL catalog's varchar length of each fixture VECTOR column (spec 004, research R1), keyed like EXPECTED["vectors"].
+CATALOG_LENGTHS = {
+    ("AI", "Embedding", "Vec"): 1037,
+    ("AI", "Embedding", "Vec4"): 83,
+    ("AI", "Embedding", "vec_low"): 691,
+    ("AI", "InheritedVector", "Vec"): 1037,
+    ("AI", "UnsizedVector", "Free"): 3641144,
+    ("AI", "UnsizedVector", "Plain"): 3641144,
+}
 # AI.Embedding's other columns, as spec 003 catalogs them for every login.
 OTHER_COLUMNS = {"Id": ("INT", None, "INTEGER"), "Content": ("VARCHAR", 500, "VARCHAR(500)")}
 
@@ -75,15 +84,20 @@ def test_the_vector_columns(source, iris_cell):
             column.dataTypeDisplay,
         )
         assert cataloged == (data_type, length, display), f"{iris_cell.name}: {name}"
-    for (_, _, name), (element, dimension) in EXPECTED["vectors"].items():
-        column = embedding[name]
+    tables = {("AI", "Embedding"): embedding}
+    for (schema, table, name), (element, dimension) in EXPECTED["vectors"].items():
+        if (schema, table) not in tables:
+            tables[(schema, table)] = _columns(source, schema, table)
+        column = tables[(schema, table)][name]
+        where = f"{iris_cell.name}: {schema}.{table}.{name}"
         if iris_cell.has_dict_grant:
+            display = f"VECTOR({element})" if dimension is None else f"VECTOR({element}, {dimension})"
             got = (column.dataType.value, column.arrayDataType.value, column.dataTypeDisplay)
-            assert got == ("ARRAY", element, f"VECTOR({element}, {dimension})"), f"{iris_cell.name}: {name}"
+            assert got == ("ARRAY", element, display), where
         else:
+            length = CATALOG_LENGTHS[(schema, table, name)]
             got = (column.dataType.value, column.dataLength, column.dataTypeDisplay)
-            want = ("VARCHAR", CATALOG_LENGTHS[name], f"VARCHAR({CATALOG_LENGTHS[name]})")
-            assert got == want, f"{iris_cell.name}: {name}"
+            assert got == ("VARCHAR", length, f"VARCHAR({length})"), where
     if iris_cell.has_dict_grant:
         assert _hints(source) == [], iris_cell.name
 
@@ -100,5 +114,6 @@ def test_one_hint_for_a_run_over_every_readable_fixture(source, iris_cell):
     key, reason = hints[0]
     assert key == f"{SERVICE}.{iris_cell.namespace}"
     assert reason.startswith("IRIS-VECTOR-GRANT: if this Namespace has VECTOR columns, ")
-    assert f"%Dictionary.PropertyDefinition TO {iris_cell.username} " in reason
+    assert f"%Dictionary.CompiledProperty TO {iris_cell.username} " in reason
+    assert reason.endswith("<-99>:<Privilege violation>]"), reason  # the refused read, first line only
     assert iris_cell.password not in reason

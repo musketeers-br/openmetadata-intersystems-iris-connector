@@ -10,7 +10,7 @@
 #  limitations under the License.
 """
 VECTOR enrichment (spec 004, ADR-0007): VECTOR columns, which the SQL catalog reports as varchar, are cataloged as
-ARRAY of their element type from one read of %Dictionary.PropertyDefinition per run; without access, one hint per run.
+ARRAY of their element type from one read of %Dictionary.CompiledProperty per run; without access, one hint per run.
 No IRIS and no OpenMetadata server needed.
 """
 
@@ -38,6 +38,11 @@ from metadata.ingestion.source.database.sql_column_handler import SqlColumnHandl
 DB_FQN = "iris_test.USER"
 GRANT = "IRIS-VECTOR-GRANT: "
 PARAMS = "IRIS-VECTOR-PARAMS: "
+COMPILED = (
+    "CALCSELECTIVITY,1,CAPTION,,DATATYPE,{element},EXTERNALSQLNAME,,EXTERNALSQLTYPE,,INDEXNULLMARKER,,JAVATYPE,,"
+    "LEN,{length},STORAGEDEFAULT,GLOBALNODE,STORAGEDEFAULTTARGET,"
+)
+REFUSED = "[SQLCODE: <-99>:<Privilege violation>]"
 
 
 # --- parsing and resolution ---
@@ -51,6 +56,12 @@ PARAMS = "IRIS-VECTOR-PARAMS: "
         ("datatype,decimal,len,2", VectorFacts("DECIMAL", 2)),
         ("DATATYPE, INTEGER , LEN, 4", VectorFacts("INTEGER", 4)),
         ("MAXLEN,10,DATATYPE,STRING,LEN,8,STORAGEDEFAULT,list", VectorFacts("STRING", 8)),
+        # CompiledProperty, as 2026.1 returns it: every parameter, empty ones included.
+        (COMPILED.format(element="DOUBLE", length="3"), VectorFacts("DOUBLE", 3)),
+        # A VECTOR declared without a length: no LEN in PropertyDefinition, an empty LEN in CompiledProperty.
+        ("DATATYPE,FLOAT", VectorFacts("FLOAT", None)),
+        (COMPILED.format(element="FLOAT", length=""), VectorFacts("FLOAT", None)),
+        ("DATATYPE,DOUBLE,LEN,", VectorFacts("DOUBLE", None)),
     ],
 )
 def test_parameters_are_parsed_as_key_value_pairs(raw, facts):
@@ -59,11 +70,17 @@ def test_parameters_are_parsed_as_key_value_pairs(raw, facts):
 
 @pytest.mark.parametrize(
     "raw",
-    [None, "", "DATATYPE,DOUBLE", "DATATYPE,DOUBLE,LEN,0", "DATATYPE,DOUBLE,LEN,abc", "LEN,3", "DATATYPE,,LEN,3",
+    [None, "", "DATATYPE,DOUBLE,LEN,0", "DATATYPE,DOUBLE,LEN,abc", "DATATYPE,DOUBLE,LEN,-2", "LEN,3", "DATATYPE,,LEN,3",
      "DATATYPE,DOUBLE,LEN"],
 )  # fmt: skip
 def test_unusable_parameters_give_no_facts(raw):
     assert parse_vector_parameters(raw) is None
+
+
+def test_the_query_reads_the_compiled_class():
+    """Only CompiledProperty lists the VECTOR properties a table inherits from a superclass."""
+    assert "FROM %Dictionary.CompiledProperty p " in IRIS_VECTOR_COLUMNS
+    assert "PropertyDefinition" not in IRIS_VECTOR_COLUMNS
 
 
 def test_the_element_table_is_the_decided_one():
@@ -103,6 +120,22 @@ def test_an_unknown_element_is_an_array_of_unknown():
     assert not resolved.known
 
 
+@pytest.mark.parametrize(
+    ("facts", "array_data_type", "display", "known"),
+    [
+        (VectorFacts("FLOAT", None), "FLOAT", "VECTOR(FLOAT)", True),
+        (VectorFacts("INTEGER", None), "INT", "VECTOR(INT)", True),
+        (VectorFacts("TIMESTAMP", None), DataType.UNKNOWN.value, "VECTOR(TIMESTAMP)", False),
+    ],
+)
+def test_a_vector_without_a_length_is_an_array_shown_without_a_dimension(facts, array_data_type, display, known):
+    resolved = resolve_vector(facts)
+    assert ColumnTypeParser.get_column_type(resolved.sqlalchemy_type) == "ARRAY"
+    assert _framework_array_data_type(resolved.sqlalchemy_type) == array_data_type
+    assert resolved.display == display
+    assert resolved.known is known
+
+
 # --- stubs ---
 
 
@@ -113,7 +146,7 @@ def _db_error(message="[SQLCODE: <-99>:<Privilege violation>]\nsecond line"):
 class _Connection:
     """Answers the dictionary query and the column-type query; counts the dictionary reads."""
 
-    def __init__(self, vectors=(), column_types=(), dictionary_access=True, fail=None):
+    def __init__(self, vectors=(), column_types=(), dictionary_access=None, fail=None):
         self.vectors, self.column_types, self.fail = list(vectors), list(column_types), fail
         self.dialect = SimpleNamespace(_dictionary_access=dictionary_access)
         self.dictionary_reads = 0
@@ -219,29 +252,56 @@ def test_the_column_hook_enriches_after_the_type_map():
     assert columns[0]["system_data_type"] == "VECTOR(DOUBLE, 3)"
 
 
+def test_compiled_parameters_and_a_vector_without_a_length_are_enriched():
+    """An inherited column comes from CompiledProperty like any other; a VECTOR without a length has no dimension."""
+    vectors = [
+        ("Scratch", "VecChild", "Emb", "Emb", COMPILED.format(element="DOUBLE", length="3")),
+        ("Scratch", "VecChild", "Free", "Free", COMPILED.format(element="FLOAT", length="")),
+    ]
+    source = _source(_Connection(vectors))
+    columns = [_varchar("Emb"), _varchar("Free")]
+    source.enrich_vector_columns("Scratch", "VecChild", columns)
+    assert [c["system_data_type"] for c in columns] == ["VECTOR(DOUBLE, 3)", "VECTOR(FLOAT)"]
+    assert all(isinstance(c["type"], sqltypes.ARRAY) for c in columns)
+    assert source.status.warnings == []
+
+
+def test_the_dialect_preset_is_not_consulted():
+    """The preset probes PropertyDefinition, which the dialect reads; the VECTOR read needs only CompiledProperty."""
+    connection = _Connection(EMBEDDING, dictionary_access=False)
+    source = _source(connection)
+    columns = [_varchar("Vec")]
+    source.enrich_vector_columns("AI", "Embedding", columns)
+    assert connection.dictionary_reads == 1
+    assert columns[0]["system_data_type"] == "VECTOR(DOUBLE, 3)"
+    assert source.status.warnings == []
+
+
 # --- the hint (US2) ---
 
 
-def test_without_access_no_query_and_one_hint_naming_the_login():
-    connection = _Connection(EMBEDDING, dictionary_access=False)
+def test_without_access_one_read_and_one_hint_naming_the_login():
+    connection = _Connection(EMBEDDING, fail=_db_error(REFUSED))
     source = _source(connection)
     columns = [_varchar("Vec")]
     source.enrich_vector_columns("AI", "Embedding", columns)
     for table in ("Patient", "Encounter"):
         source.enrich_vector_columns("Clinic", table, [_varchar("FullName", 120)])
-    assert connection.dictionary_reads == 0
+    assert connection.dictionary_reads == 1
     assert columns[0]["system_data_type"] == "VARCHAR(1037)"
     assert source.status.warnings == [
         {
             DB_FQN: "IRIS-VECTOR-GRANT: if this Namespace has VECTOR columns, GRANT SELECT ON "
-            "%Dictionary.PropertyDefinition TO omd_reader to catalog their element type and dimension"
+            f"%Dictionary.CompiledProperty TO omd_reader to catalog their element type and dimension — {REFUSED}"
         }
     ]
 
 
 def test_no_hint_before_a_varchar_column_is_read():
-    source = _source(_Connection(dictionary_access=False))
+    connection = _Connection(fail=_db_error(REFUSED))
+    source = _source(connection)
     source.enrich_vector_columns("Clinic", "Patient", [{"name": "Id", "type": sqltypes.INTEGER()}])
+    assert connection.dictionary_reads == 0
     assert source.status.warnings == []
 
 
@@ -265,13 +325,13 @@ def test_a_non_database_error_is_a_bug_and_propagates():
 
 def test_a_new_run_hints_again():
     for _ in range(2):
-        source = _source(_Connection(dictionary_access=False))
+        source = _source(_Connection(fail=_db_error(REFUSED)))
         source.enrich_vector_columns("AI", "Embedding", [_varchar("Vec")])
         assert len(_grants(source)) == 1
 
 
 def test_the_hint_holds_no_password():
-    source = _source(_Connection(dictionary_access=False))
+    source = _source(_Connection(fail=_db_error(REFUSED)))
     source.service_connection = SimpleNamespace(username="omd_reader", authType=SimpleNamespace(password="S3cret"))
     source.enrich_vector_columns("AI", "Embedding", [_varchar("Vec")])
     assert "S3cret" not in str(source.status.warnings)
@@ -332,7 +392,7 @@ def test_a_catalog_that_reports_vector_is_used_as_is(data_type, array_data_type,
 
 def test_native_vector_columns_skip_the_dictionary_and_give_no_hint():
     rows = [("AI", "Embedding", "Vec", "VECTOR(DOUBLE, 3)", None, None, None)]
-    connection = _Connection(column_types=rows, dictionary_access=False)
+    connection = _Connection(column_types=rows)
     source = _source(connection)
     inspector = SimpleNamespace(get_columns=lambda *a, **k: [{"name": "Vec", "type": sqltypes.NullType()}])
     columns = source._get_columns_internal("AI", "Embedding", "USER", inspector)

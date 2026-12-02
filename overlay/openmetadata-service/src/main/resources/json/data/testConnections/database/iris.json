@@ -30,8 +30,8 @@
     },
     {
       "name": "GetClassDictionary",
-      "description": "Optional: read the class dictionary for calculated columns, index details and VECTOR element type and dimension.",
-      "errorMessage": "Optional: GRANT SELECT ON %Dictionary.PropertyDefinition TO <user> for full reflection and VECTOR detail. Ingestion works without it.",
+      "description": "Optional: read the class dictionary for calculated columns and index details.",
+      "errorMessage": "Optional: GRANT SELECT ON %Dictionary.PropertyDefinition TO <user> for full reflection. VECTOR element type and dimension need GRANT SELECT ON %Dictionary.CompiledProperty TO <user>. Ingestion works without them.",
       "mandatory": false
     }
   ]

@@ -13,7 +13,7 @@ Shared IRIS fixtures for the connector's tests: the fixture catalog, its loader 
 
 The loader drops and recreates every fixture object, row, login and grant in one Namespace, then
 verifies the result (checks C1-C12). Running it twice gives the same state. It uses only the official
-driver (`import iris`), imported inside functions, so importing this module has no side effects and
+driver (`import iris`, SQL plus its Native API for the classes of catalog v7), imported inside functions, so importing this module has no side effects and
 needs no driver (the integration conftest reads `LOGINS` from it).
 
 Script use: `python seed.py`, configured by IRIS_HOST (127.0.0.1), IRIS_PORT (1972), IRIS_NAMESPACE
@@ -32,7 +32,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-CATALOG_VERSION = 6
+CATALOG_VERSION = 7
 VERSION_HISTORY = {
     1: "spec 001: Clinic, Billing, AI, Scratch (sentinel Scratch.Keep); omd_reader, omd_reader_dict",
     2: "spec 003: Types.AllTypes, one column per DATA_TYPE the IRIS SQL catalog reports",
@@ -43,6 +43,9 @@ VERSION_HISTORY = {
     "fractional Weight, stream Notes) for the profiler",
     6: "spec 007: Analytics.patient_balance and Analytics.stg_active_patient (the dbt sample models' relations, "
     "both tables, GAP-021); SELECT on schema Analytics for both readers",
+    7: "spec 004: AI.InheritedVector (class-defined, its VECTOR Vec inherited from the abstract AI.VectorBase) and "
+    "AI.UnsizedVector (VECTOR(FLOAT) and VECTOR without a length); omd_reader_dict also holds SELECT on "
+    "%Dictionary.CompiledProperty (GAP-002)",
 }
 
 
@@ -86,6 +89,8 @@ DDL: list[str] = [
     "CREATE TABLE Restricted.Secret (Id INT PRIMARY KEY, Code VARCHAR(10) NOT NULL, Note VARCHAR(50))",
     "CREATE TABLE Restricted.ColumnGrant (Id INT PRIMARY KEY, Hidden VARCHAR(10))",
     "CREATE TABLE Restricted.Hidden (Id INT PRIMARY KEY)",
+    # Spec 004, catalog v7: VECTOR columns declared without a length; "Plain" also without an element type (DOUBLE).
+    "CREATE TABLE AI.UnsizedVector (Id INT PRIMARY KEY, Free VECTOR(FLOAT), Plain VECTOR)",
     "CREATE VIEW Clinic.ActivePatient AS SELECT p.PatientId, p.FullName FROM Clinic.Patient p "
     "JOIN Clinic.Encounter e ON e.PatientId = p.PatientId WHERE e.Active = 1",
     "CREATE SCHEMA Scratch",
@@ -93,6 +98,29 @@ DDL: list[str] = [
     # while tests create and drop their own tables there. Tests never drop it.
     "CREATE TABLE Scratch.Keep (Id INT PRIMARY KEY)",
 ]
+
+# Spec 004, catalog v7: a table whose VECTOR column is inherited from a superclass. DDL cannot declare inheritance, so
+# the loader compiles these classes with the driver's Native API before the DDL runs. Only the compiled class lists
+# an inherited property (%Dictionary.CompiledProperty, GAP-002). The abstract AI.VectorBase projects no table.
+# DdlAllowed lets the cleanup drop AI.InheritedVector, and its rows, like any other fixture table.
+CLASSES: dict[str, tuple[str, ...]] = {
+    "AI.VectorBase": (
+        "Class AI.VectorBase [ Abstract ]",
+        "{",
+        "",
+        'Property Vec As %Library.Vector(DATATYPE = "DOUBLE", LEN = 3);',
+        "",
+        "}",
+    ),
+    "AI.InheritedVector": (
+        "Class AI.InheritedVector Extends (%Persistent, AI.VectorBase) [ DdlAllowed ]",
+        "{",
+        "",
+        "Property Label As %String(MAXLEN = 40);",
+        "",
+        "}",
+    ),
+}
 
 PATIENT_INSERT = "INSERT INTO Clinic.Patient (PatientId, FullName, BirthDate, Weight) VALUES (?, ?, ?, ?)"
 ENCOUNTER_INSERT = (
@@ -174,6 +202,14 @@ ROWS: list[tuple[str, tuple]] = [
     ("INSERT INTO Restricted.Secret (Id, Code, Note) VALUES (?, ?, ?)", (1, "S-1", "not for readers")),
     ("INSERT INTO Restricted.ColumnGrant (Id, Hidden) VALUES (?, ?)", (1, "H-1")),
     ("INSERT INTO Restricted.Hidden (Id) VALUES (?)", (1,)),
+    (
+        "INSERT INTO AI.InheritedVector (Label, Vec) VALUES (?, TO_VECTOR(?, DOUBLE))",
+        ("inherited", "0.1,0.2,0.3"),
+    ),
+    (
+        "INSERT INTO AI.UnsizedVector (Id, Free, Plain) VALUES (?, TO_VECTOR(?, FLOAT), TO_VECTOR(?, DOUBLE))",
+        (1, "0.5,0.25", "1,2,3,4,5"),
+    ),
 ]
 
 # Spec 007: the relations the dbt sample project builds. Same statements as fixtures/dbt/models, created here
@@ -187,9 +223,10 @@ DERIVED: list[str] = [
 ]
 
 READERS = ("reader", "reader_dict")
-# The one optional dictionary grant (ADR-0007, SPIKE-03): the dialect's full reflection and VECTOR detail read
-# PropertyDefinition only. Until catalog v3, omd_reader_dict also held %Dictionary.CompiledProperty.
-DICTIONARY_TABLES = ("%Dictionary.PropertyDefinition",)
+# The two optional dictionary grants (ADR-0007): the dialect's full reflection reads PropertyDefinition (GAP-005),
+# and the connector's VECTOR detail reads CompiledProperty, the only one that lists inherited properties (GAP-002).
+# Catalogs v3 to v6 granted PropertyDefinition only; v7 brings CompiledProperty back.
+DICTIONARY_TABLES = ("%Dictionary.PropertyDefinition", "%Dictionary.CompiledProperty")
 READER_SCHEMAS = ("Clinic", "Billing", "AI", "Types", "Analytics")
 
 GRANTS: list[str] = [
@@ -218,11 +255,15 @@ CLEANUP_TABLES = (
     "Clinic.Patient",
     "Billing.Patient",
     "AI.Embedding",
+    "AI.InheritedVector",
+    "AI.UnsizedVector",
     "Types.AllTypes",
     "Restricted.Secret",
     "Restricted.ColumnGrant",
     "Restricted.Hidden",
 )
+# Classes left once their tables are dropped (no table, so no DROP TABLE): deleted with the Native API.
+CLEANUP_CLASSES = ("AI.VectorBase",)
 
 PK = "PRIMARY KEY"
 FK = "FOREIGN KEY"
@@ -237,6 +278,8 @@ EXPECTED: dict = {
         ("Clinic", "Encounter"): "BASE TABLE",
         ("Billing", "Patient"): "BASE TABLE",
         ("AI", "Embedding"): "BASE TABLE",
+        ("AI", "InheritedVector"): "BASE TABLE",
+        ("AI", "UnsizedVector"): "BASE TABLE",
         ("Clinic", "ActivePatient"): "VIEW",
         ("Scratch", "Keep"): "BASE TABLE",
         ("Types", "AllTypes"): "BASE TABLE",
@@ -268,6 +311,9 @@ EXPECTED: dict = {
             ("Vec4", "varchar"),
             ("vec_low", "varchar"),
         ],
+        # A class-defined table: its row id is the column ID (bigint), and the catalog makes it the primary key.
+        ("AI", "InheritedVector"): [("ID", "bigint"), ("Label", "varchar"), ("Vec", "varchar")],
+        ("AI", "UnsizedVector"): [("Id", "integer"), ("Free", "varchar"), ("Plain", "varchar")],
         ("Clinic", "ActivePatient"): [("PatientId", "integer"), ("FullName", "varchar")],
         ("Analytics", "patient_balance"): [("PatientId", "integer"), ("FullName", "varchar"), ("Balance", "double")],
         ("Analytics", "stg_active_patient"): [("PatientId", "integer"), ("FullName", "varchar")],
@@ -302,6 +348,8 @@ EXPECTED: dict = {
         ],
         ("Billing", "Patient"): [(PK, ("Code",), None), (UNIQUE, ("Code",), "UqBillingCode")],
         ("AI", "Embedding"): [(PK, ("Id",), None)],
+        ("AI", "InheritedVector"): [(PK, ("ID",), None)],
+        ("AI", "UnsizedVector"): [(PK, ("Id",), None)],
         ("Scratch", "Keep"): [(PK, ("Id",), None)],
         ("Types", "AllTypes"): [(PK, ("Id",), None)],
         ("Restricted", "Secret"): [(PK, ("Id",), None)],
@@ -315,6 +363,8 @@ EXPECTED: dict = {
         ("Clinic", "Encounter"): len(ENCOUNTER_IDS),
         ("Billing", "Patient"): 1,
         ("AI", "Embedding"): 1,
+        ("AI", "InheritedVector"): 1,
+        ("AI", "UnsizedVector"): 1,
         ("Types", "AllTypes"): 1,
         ("Analytics", "patient_balance"): len(clinic_rows()[0]),
         ("Analytics", "stg_active_patient"): len({e[1] for e in clinic_rows()[1] if e[4] == 1}),
@@ -328,6 +378,8 @@ EXPECTED: dict = {
         "Clinic.Patient",
         "Billing.Patient",
         "AI.Embedding",
+        "AI.InheritedVector",
+        "AI.UnsizedVector",
         "Types.AllTypes",
         "Analytics.patient_balance",
         "Analytics.stg_active_patient",
@@ -337,11 +389,15 @@ EXPECTED: dict = {
         "CREATE TABLE Scratch.ReaderProbe (Id INT)",
     ),
     "vector_type": (("AI", "Embedding", "Vec"), "varchar"),
-    # Spec 004: (schema, table, column) -> (element type, dimension) as the class dictionary defines them.
+    # Spec 004: (schema, table, column) -> (element type, dimension) as the compiled class defines them. Dimension
+    # None: declared without a length. A VECTOR declared without an element type is DOUBLE.
     "vectors": {
         ("AI", "Embedding", "Vec"): ("DOUBLE", 3),
         ("AI", "Embedding", "Vec4"): ("INT", 4),
         ("AI", "Embedding", "vec_low"): ("FLOAT", 2),
+        ("AI", "InheritedVector", "Vec"): ("DOUBLE", 3),
+        ("AI", "UnsizedVector", "Free"): ("FLOAT", None),
+        ("AI", "UnsizedVector", "Plain"): ("DOUBLE", None),
     },
     # Spec 005, per reader: table -> (listed in INFORMATION_SCHEMA.TABLES, columns the reader sees). None of the
     # three can be read with SELECT *; ColumnGrant's Id column can.
@@ -455,12 +511,37 @@ def _drop_if_exists(cursor, statement: str) -> None:
         raise LoadError(statement, exc) from None
 
 
-def _cleanup(cursor) -> None:
+def _native(conn):
+    """The driver's Native API on an open connection (classes cannot be defined in SQL)."""
+    import iris  # pylint: disable=import-outside-toplevel
+
+    return iris.createIRIS(conn)
+
+
+def _status_ok(native, action: str, status) -> None:
+    """Raise LoadError unless an ObjectScript %Status is OK, with the status's error text."""
+    if str(status) != "1":
+        text = native.classMethodValue("%SYSTEM.Status", "GetErrorText", status)
+        raise LoadError(action, RuntimeError(text))
+
+
+def _compile_classes(native, namespace: str) -> None:
+    for name, lines in CLASSES.items():
+        text = "\r\n".join((*lines, ""))  # the UDL parser wants CRLF line ends
+        status = native.classMethodValue("%Compiler.UDL.TextServices", "SetTextFromString", namespace, name, text)
+        _status_ok(native, f"define class {name}", status)
+    _status_ok(native, "compile classes", native.classMethodValue("%SYSTEM.OBJ", "Compile", ",".join(CLASSES), "ck-d"))
+
+
+def _cleanup(cursor, native) -> None:
     """Remove every fixture object, any leftover Scratch object, the Scratch schema and the users."""
     for view in CLEANUP_VIEWS:
         _drop_if_exists(cursor, f"DROP VIEW {view}")
     for table in CLEANUP_TABLES:
         _drop_if_exists(cursor, f"DROP TABLE {table}")
+    for name in CLEANUP_CLASSES:
+        if str(native.classMethodValue("%Dictionary.ClassDefinition", "%ExistsId", name)) == "1":
+            _status_ok(native, f"delete class {name}", native.classMethodValue("%SYSTEM.OBJ", "Delete", name, "-d"))
     _execute(
         cursor,
         "SELECT TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?",
@@ -474,9 +555,10 @@ def _cleanup(cursor) -> None:
         _drop_if_exists(cursor, f"DROP USER {LOGINS[login].user}")
 
 
-def _create(cursor) -> None:
+def _create(cursor, native, namespace: str) -> None:
     for statement in DDL:
         _execute(cursor, statement)
+    _compile_classes(native, namespace)
     for statement, params in ROWS:
         _execute(cursor, statement, params)
     for statement in DERIVED:
@@ -781,8 +863,9 @@ def load(  # pylint: disable=too-many-arguments
     conn = _connect(host, port, namespace, admin_user, admin_password, wait_seconds)
     try:
         cursor = conn.cursor()
-        _cleanup(cursor)
-        _create(cursor)
+        native = _native(conn)
+        _cleanup(cursor, native)
+        _create(cursor, native, namespace)
         conn.commit()
     finally:
         conn.close()
