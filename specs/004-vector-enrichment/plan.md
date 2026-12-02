@@ -5,6 +5,11 @@
 
 **Input**: Feature specification from `/specs/004-vector-enrichment/spec.md`
 
+> **Revision 2 (2026-12-02):** the dictionary read moved to `%Dictionary.CompiledProperty`, it no
+> longer consults the ADR-0015 preset, a VECTOR without a length is enriched as `VECTOR(<TYPE>)`, and
+> the fixtures went to catalog v7. See spec "Session 2026-12-02", research R6 and tasks Phase 9. This
+> plan describes revision 1 as built.
+
 ## Summary
 
 Catalog VECTOR columns as `ARRAY` of their element type, displayed `VECTOR(<TYPE>, <dim>)`, when

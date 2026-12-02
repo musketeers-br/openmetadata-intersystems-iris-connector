@@ -199,7 +199,8 @@ class IrisSource(CommonDbSourceService):
         """
         ADR-0007: the SQL catalog reports VECTOR as varchar, so spec 003 catalogs it as VARCHAR. Replace `type` and
         `system_data_type` of the columns the class dictionary names as %Library.Vector with ARRAY of the element type
-        and VECTOR(<TYPE>, <dim>). Only varchar columns can be VECTOR; a table without one reads nothing.
+        and VECTOR(<TYPE>, <dim>), or VECTOR(<TYPE>) for a VECTOR without a length. Only varchar columns can be
+        VECTOR; a table without one reads nothing.
         """
         candidates = [column for column in columns if isinstance(column.get("type"), sqltypes.VARCHAR)]
         if not candidates:
@@ -226,17 +227,15 @@ class IrisSource(CommonDbSourceService):
 
     def _vector_columns(self) -> dict[tuple[str, str, str], str]:
         """
-        The run's VECTOR columns, {(schema, table, column): parameters}, read once. Without dictionary access (the
-        ADR-0015 preset) no query runs; then, or when the query fails, the run gets one IRIS-VECTOR-GRANT hint and an
-        empty result.
+        The run's VECTOR columns, {(schema, table, column): parameters}, read once from %Dictionary.CompiledProperty.
+        When the read fails (a login without SELECT on it), the run gets one IRIS-VECTOR-GRANT hint with the first line
+        of the error, and an empty result. The ADR-0015 preset is not consulted: it probes PropertyDefinition, which
+        the dialect reads, and a login can hold either grant without the other.
         """
         if "_vector_cache" in self.__dict__:
             return self._vector_cache
         self._vector_cache: dict[tuple[str, str, str], str] = {}
         username = self.service_connection.username
-        if getattr(self.connection.dialect, "_dictionary_access", None) is False:
-            self.status.warning(self._database_fqn(), vector_grant_message(username))
-            return self._vector_cache
         try:
             rows = self.connection.execute(text(IRIS_VECTOR_COLUMNS))
             self._vector_cache = {(schema, table, field or name): params for schema, table, field, name, params in rows}

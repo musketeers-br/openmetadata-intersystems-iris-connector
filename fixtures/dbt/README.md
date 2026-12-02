@@ -12,7 +12,7 @@ make dbt-artifacts
 make om-export
 ```
 
-`make dbt-artifacts` first runs the fixture loader and stops unless the instance is at catalog v6. It then runs
+`make dbt-artifacts` first runs the fixture loader and stops unless the instance is at catalog v7. It then runs
 `dbt build` and `dbt docs generate`, and writes the artifacts to
 `.om/ingestion/tests/integration/iris/data/dbt/`, with no absolute host path. Regenerating without a change
 differs only in the fields listed in `specs/007-dbt-lineage/contracts/dbt-artifacts.md`.

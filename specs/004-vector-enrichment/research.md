@@ -136,3 +136,54 @@ fixtures at catalog v4.
   status. The `reader` hint is not an access problem, so the test now checks there are no
   `IRIS-ACCESS` warnings.
 - **UI check** (T022): not run. No OpenMetadata server fits beside the three IRIS containers (R5).
+
+## R6 — Revision 2: inherited properties and VECTOR without a length (2026-12-02)
+
+From an upstream check after the merge, reproduced here on a throwaway 2026.1 instance and then on
+the fixtures (catalog v7) on the three tracks.
+
+- **Inherited properties:** `%Dictionary.PropertyDefinition` holds only the properties a class
+  declares. A table class that inherits a VECTOR property from a superclass has no row for it, so
+  revision 1 cataloged that column as `VARCHAR` with no warning (the "inherited" edge case was
+  wrongly judged rare: any class hierarchy hits it). `%Dictionary.CompiledProperty` has a row per
+  property of the compiled class, inherited ones included, under the table's own class. The abstract
+  superclass also has its row, but it projects no table, so the join on `TABLES.CLASSNAME` drops it.
+- **Parameters:** `CompiledProperty.Parameters` lists every parameter of the type, empty ones
+  included: `CALCSELECTIVITY,1,CAPTION,,DATATYPE,DOUBLE,EXTERNALSQLNAME,,EXTERNALSQLTYPE,,INDEXNULLMARKER,,JAVATYPE,,LEN,3,STORAGEDEFAULT,GLOBALNODE,STORAGEDEFAULTTARGET,`.
+  The parser already paired keys and values; it now accepts empty values.
+- **No length:** `VECTOR(FLOAT)` gives `DATATYPE,FLOAT` (no `LEN`) in `PropertyDefinition` and `LEN,`
+  (empty) in `CompiledProperty`. `VECTOR` alone is `DOUBLE`. The SQL catalog reports both as
+  `varchar`, length 3641144. Revision 2 catalogs them as `ARRAY`, displayed `VECTOR(<TYPE>)`.
+- **Grants:** the two tables are granted separately; neither grant gives the other. A view over
+  `CompiledProperty` read by a login granted only the view works, but lists every class's VECTOR
+  properties, including system classes and tables that login cannot read (not shipped in v1).
+- **The preset:** ADR-0015 probes `PropertyDefinition`, so it cannot say whether `CompiledProperty`
+  is readable. The VECTOR query now runs once per run on its own, and its failure gives the hint.
+- **Class-defined fixture:** DDL cannot declare inheritance, so `AI.InheritedVector` is a class
+  compiled through the Native API (`%Compiler.UDL.TextServices.SetTextFromString`, CRLF line ends,
+  then `%SYSTEM.OBJ.Compile`). Its catalog: `ID` `bigint` as primary key `RowIDField_As_PKey`,
+  `Label` `varchar(40)`, `Vec` `varchar(1037)`. With `DdlAllowed`, `DROP TABLE` removes the class
+  and its rows, so a reload starts the row id at 1 again. `SELECT` on the schema covers tables
+  created later, so the readers need no new grant.
+
+### Measurements (catalog v7)
+
+Local cells: `latest-em` 2026.1 (Build 234U), `latest-cd` and `latest-preview` 2026.3 (Build 212U).
+
+- **Unit tests:** 224 passed (`tests/unit/topology/database/test_iris*.py`).
+- **Integration**, `make test-cell` per cell (the loader runs first; `FIXTURES OK v7` each time):
+
+  | Track | `admin` | `reader` | `reader_dict` | `pytest fixtures` |
+  |---|---|---|---|---|
+  | `latest-em` | 88 passed, 13 skipped | 88 passed, 13 skipped | 87 passed, 14 skipped | 63 passed |
+  | `latest-cd` | 83 passed, 18 skipped | 83 passed, 18 skipped | 82 passed, 19 skipped | 63 passed |
+  | `latest-preview` | 83 passed, 18 skipped | 83 passed, 18 skipped | 82 passed, 19 skipped | 63 passed |
+
+  The counts equal those before revision 2 (spec 007's merge): the new checks replaced old ones
+  inside the same tests. The loader runs twice in `pytest fixtures` (`test_load_is_idempotent`).
+
+- **`test_vector.py`:** as `admin` and `reader_dict`, every `EXPECTED["vectors"]` column is `ARRAY`
+  with its element type, including `AI.InheritedVector.Vec` (`VECTOR(DOUBLE, 3)`) and
+  `AI.UnsizedVector`'s `VECTOR(FLOAT)` and `VECTOR(DOUBLE)`, with no hint. As `reader`, they are
+  `VARCHAR` with the catalog lengths, and a run over every readable fixture has one hint, naming
+  `omd_reader` and ending with `[SQLCODE: <-99>:<Privilege violation>]`.

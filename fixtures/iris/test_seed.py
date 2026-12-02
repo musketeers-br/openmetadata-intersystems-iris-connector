@@ -63,9 +63,17 @@ class FakeClock:
         self.now += seconds
 
 
+class FakeNative:
+    """Stands in for the Native API: no class exists yet, and every definition and compile succeeds."""
+
+    def classMethodValue(self, class_name, method, *args):  # noqa: N802 (the driver's name)
+        return "0" if method == "%ExistsId" else "1"
+
+
 def fake_driver(monkeypatch, connect):
     module = types.ModuleType("iris")
     module.connect = connect
+    module.createIRIS = lambda connection: FakeNative()
     monkeypatch.setitem(sys.modules, "iris", module)
 
 
@@ -116,8 +124,8 @@ def test_import_does_not_connect(monkeypatch):
     spec = importlib.util.spec_from_file_location("iris_fixture_seed_import_check", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.CATALOG_VERSION == 6
-    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5, 6}
+    assert module.CATALOG_VERSION == 7
+    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5, 6, 7}
     assert set(module.LOGINS) == {"admin", "reader", "reader_dict"}
 
 
@@ -377,9 +385,56 @@ def test_the_vector_fixture(seed_module, loaded, admin_conn):
         ("AI", "Embedding", "Vec"): ("DOUBLE", 3),
         ("AI", "Embedding", "Vec4"): ("INT", 4),
         ("AI", "Embedding", "vec_low"): ("FLOAT", 2),
+        ("AI", "InheritedVector", "Vec"): ("DOUBLE", 3),
+        ("AI", "UnsizedVector", "Free"): ("FLOAT", None),
+        ("AI", "UnsizedVector", "Plain"): ("DOUBLE", None),
     }
     cursor.execute('SELECT Vec4, "vec_low" FROM AI.Embedding WHERE Id = 1')
     assert all(value is not None for value in cursor.fetchall()[0])
+
+
+# Spec 004, catalog v7: an inherited VECTOR and VECTOR columns without a length (varchar, with these lengths).
+V7_LENGTHS = {("InheritedVector", "Vec"): 1037, ("UnsizedVector", "Free"): 3641144, ("UnsizedVector", "Plain"): 3641144}
+
+
+def _vector_parameters(cursor, dictionary):
+    cursor.execute(
+        f"SELECT parent, Name, Parameters FROM {dictionary} WHERE parent %STARTSWITH 'AI.' AND Type = '%Library.Vector'"
+    )
+    return {(parent, name): parameters for parent, name, parameters in cursor.fetchall()}
+
+
+def test_the_v7_vector_fixtures(seed_module, loaded, admin_conn):
+    cursor = admin_conn.cursor()
+    cursor.execute(
+        "SELECT TABLE_NAME, COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS "
+        "WHERE TABLE_SCHEMA = 'AI' AND TABLE_NAME IN ('InheritedVector', 'UnsizedVector')"
+    )
+    lengths = {(table, name): length for table, name, length in cursor.fetchall() if (table, name) in V7_LENGTHS}
+    assert lengths == V7_LENGTHS
+    # Only the compiled class lists the inherited property; both dictionaries keep no LEN for an unsized VECTOR.
+    defined = _vector_parameters(cursor, "%Dictionary.PropertyDefinition")
+    compiled = _vector_parameters(cursor, "%Dictionary.CompiledProperty")
+    assert ("AI.InheritedVector", "Vec") not in defined and ("AI.VectorBase", "Vec") in defined
+    assert ",DATATYPE,DOUBLE," in compiled[("AI.InheritedVector", "Vec")]
+    assert ",LEN,3," in compiled[("AI.InheritedVector", "Vec")]
+    assert defined[("AI.UnsizedVector", "Free")] == "DATATYPE,FLOAT"
+    assert defined[("AI.UnsizedVector", "Plain")] == "DATATYPE,DOUBLE"
+    assert ",LEN,," in compiled[("AI.UnsizedVector", "Plain")]
+    for table in ("InheritedVector", "UnsizedVector"):
+        assert _one(cursor, f"SELECT COUNT(*) FROM AI.{table}")[0] == 1, table
+    # The reload drops the class-defined table with its rows: the row id starts over.
+    assert _one(cursor, "SELECT ID FROM AI.InheritedVector")[0] == 1
+
+
+def test_the_v7_expectations(seed_module):
+    assert seed_module.DICTIONARY_TABLES == ("%Dictionary.PropertyDefinition", "%Dictionary.CompiledProperty")
+    assert list(seed_module.CLASSES) == ["AI.VectorBase", "AI.InheritedVector"]
+    assert "DdlAllowed" in seed_module.CLASSES["AI.InheritedVector"][0]
+    assert {"AI.InheritedVector", "AI.UnsizedVector"} <= set(seed_module.CLEANUP_TABLES)
+    assert seed_module.CLEANUP_CLASSES == ("AI.VectorBase",)
+    for table in ("AI.InheritedVector", "AI.UnsizedVector"):
+        assert table in seed_module.EXPECTED["reader_tables"]
 
 
 def test_scratch_stays_listed(seed_module, loaded, admin_conn):

@@ -135,6 +135,31 @@ query constant → probe and cache → enrichment → warnings → tests → GAP
   Done 2026-11-28, after the merge, on `main` 74d820b. The schema tab shows `vector(double, 3)`, `vector(int, 4)` and `vector(float, 2)`; the server lowercases every `dataTypeDisplay`. Screenshot and result are in ADR-0007, Validation. The WSL2 build needed a fix to `scripts/om-image.sh` (git `safe.directory` in the Maven container)
 - [X] T023 `make py_format` on touched OpenMetadata files, `make om-export`, `make om-check` (no diff), ruff on dev-repo files; `pytest fixtures` passes
 
+## Phase 9: Revision 2 — CompiledProperty, VECTOR without a length (2026-12-02)
+
+From an upstream check after the merge, reproduced on the fixtures (research R6). Decisions agreed
+on 2026-12-02: two independent optional grants (`CompiledProperty` for VECTOR, `PropertyDefinition`
+for the dialect), the preset and Test Connection step unchanged, no view in v1.
+
+- [X] T024 `queries.py`: `IRIS_VECTOR_COLUMNS` reads `%Dictionary.CompiledProperty`, so a property a
+  table inherits from a superclass is found
+- [X] T025 `types.py`: `parse_vector_parameters` accepts the `CompiledProperty` form (empty values) and
+  a missing or empty `LEN` (dimension `None`, displayed `VECTOR(<TYPE>)`); a present, unusable `LEN`
+  still gives `IRIS-VECTOR-PARAMS`. The hint names `CompiledProperty`
+- [X] T026 `metadata.py`: the VECTOR query runs once per run without consulting the ADR-0015 preset
+  (it probes `PropertyDefinition`); its failure gives the one hint with the error's first line
+- [X] T027 Unit tests in `test_iris_vector.py` for T024–T026
+- [X] T028 Fixture catalog v7 (data-model "Fixture catalog v7"): `AI.InheritedVector` (classes
+  compiled with the Native API), `AI.UnsizedVector`, `CompiledProperty` for `omd_reader_dict`;
+  `fixtures/iris/test_seed.py` expectations; `make dbt-artifacts`' guard moves to v7 (no artifact
+  changes)
+- [X] T029 `test_vector.py` covers every `EXPECTED["vectors"]` column, keyed by table
+- [X] T030 Docs: GAP-001, GAP-002 (rewritten), GAP-005, GAP-010; ADR-0007 (revision 2); ADR-0012
+  (logins); this spec, data-model, quickstart, contract, research R6; spec 005's grants table; the
+  Test Connection step's message (text only: the step still probes `PropertyDefinition`)
+- [X] T031 Loader twice and the suite as the three logins on the three tracks; `pytest fixtures` on
+  each; `make om-export`, ruff
+
 ## Dependencies
 
 - T001 → everything.

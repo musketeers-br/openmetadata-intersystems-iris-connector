@@ -4,10 +4,10 @@
 
 | Item | Value |
 |---|---|
-| Needs | a fixture IRIS loaded at catalog v6 (`make iris-up iris-seed`), `uv`, network for the first venv install |
+| Needs | a fixture IRIS loaded at catalog v7 (`make iris-up iris-seed`), `uv`, network for the first venv install |
 | Inputs (env) | `IRIS_HOST` (default `127.0.0.1`), `IRIS_PORT` (default `$(PORT)`, 11972), `IRIS_USER` (default `_SYSTEM`), `IRIS_PASSWORD` (default `SYS`) |
 | Environment | `fixtures/dbt/.venv`, Python 3.11, from `fixtures/dbt/requirements.txt` only; never `.om/env` |
-| Guard | first runs the fixture loader on the same instance; stops (non-zero, nothing written) unless it prints `FIXTURES OK v6` |
+| Guard | first runs the fixture loader on the same instance; stops (non-zero, nothing written) unless it prints `FIXTURES OK v7` (the current catalog; v7 added only AI objects, outside the dbt project, so the artifacts did not change) |
 | Steps | guard → `dbt build` → keep its `run_results.json` → `dbt docs generate` → write the three artifacts |
 | Output | `.om/ingestion/tests/integration/iris/data/dbt/{manifest,catalog,run_results}.json`; then `make om-export` |
 | Exit codes | 0 written; non-zero: dbt failed (models or tests), or the IRIS instance is unreachable |
