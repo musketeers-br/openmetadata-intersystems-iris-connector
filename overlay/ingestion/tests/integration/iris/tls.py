@@ -25,7 +25,10 @@ The administrator works in %SYS through the driver's Native API, so no Docker ac
 
 While TLS is required, the server refuses connections without TLS, so the administrator connects over
 TLS too: with this session's CA, through a settings file of its own (the driver reads
-`ISC_SSLconfigurations` on each connect, and the variable is set only for that connect).
+`ISC_SSLconfigurations` on each connect, and the variable is set only for that connect). The variable
+belongs to the whole process: the previous value comes back after each connect, so code that sets it
+in the same thread (the connector, spec 008's demo) is not affected, but a connect in another thread
+while the administrator connects would read the administrator's file.
 
 `stop()` puts back the superserver's previous TLS settings and deletes the SSL configuration and the
 files. `start()` first removes what a killed session may have left, connecting over TLS without
@@ -270,14 +273,15 @@ class IrisTls:
     def stop(self) -> None:
         """Undo what `start()` did.
 
-        If `start()` failed before it recorded the previous settings, this session changed nothing, so
-        there is nothing to undo. A server that a killed session left on `OMDTestTLS` stays that way, and
-        the next session's `start()` fixes it. Deleting the configuration here would leave the server
-        pointing at a configuration that no longer exists.
+        If `start()` failed before it recorded the previous settings, this session changed nothing on the
+        server, so there is nothing to undo there. A server that a killed session left on `OMDTestTLS`
+        stays that way, and the next session's `start()` fixes it. Deleting the configuration here would
+        leave the server pointing at a configuration that no longer exists. The local directory is removed
+        in every case: `start()` may have written it while trying to connect over TLS.
         """
-        if self._previous is None:
-            return
         try:
+            if self._previous is None:
+                return
             with self._admin():
                 server_id, ssl_config, _ = self._default_server()
                 if ssl_config == CONFIG_NAME:
