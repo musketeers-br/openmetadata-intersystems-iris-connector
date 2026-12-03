@@ -14,8 +14,12 @@ Tests of the `iris_tls` fixture itself, through the driver alone, with no connec
 The driver takes TLS settings from a settings file named by `ISC_SSLconfigurations` and a
 configuration name (`sslconfig`). Each test writes its own settings file. Together, the cases show
 that the server really speaks TLS with this session's CA: a connection succeeds with the right CA
-and fails with another, while a connection without TLS still works.
+and fails with another, while a connection without TLS still works. With TLS required, a connection
+without TLS fails, and the fixture's own switches still work, because its administrator connects over
+TLS.
 """
+
+import datetime
 
 import iris
 import pytest
@@ -85,3 +89,43 @@ def test_client_certificate_required(iris_tls, iris_cell, tmp_path, monkeypatch)
             _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca)
         _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca, client=iris_tls.client)
     _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca)
+
+
+@pytest.mark.iris
+def test_tls_required(iris_tls, iris_cell, tmp_path, monkeypatch):
+    with iris_tls.tls_required():
+        with pytest.raises(Exception, match="COMMUNICATION LINK ERROR"):
+            _connect(iris_cell, tmp_path, monkeypatch, tls=False)
+        _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca, verify_host=True)
+        # The switches below connect as the administrator, over TLS, to change and restore the server.
+        with iris_tls.client_certificate_required():
+            _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca, client=iris_tls.client)
+        with iris_tls.certificate_for_another_host():
+            _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca)
+        _connect(iris_cell, tmp_path, monkeypatch, ca=iris_tls.ca, verify_host=True)
+    _connect(iris_cell, tmp_path, monkeypatch, tls=False)
+
+
+@pytest.mark.iris
+def test_start_takes_optional_or_required_only():
+    from tests.integration.iris.tls import IrisTls
+
+    tls = IrisTls("127.0.0.1", 1972, "unused", "unused")
+    for level in (0, 3):
+        with pytest.raises(ValueError, match="level must be"):
+            tls.start(level=level)  # checked before any connection
+
+
+@pytest.mark.iris
+def test_certificate_validity():
+    from cryptography import x509
+    from tests.integration.iris.tls import IrisTls
+
+    for days in (1, 30):
+        tls = IrisTls("127.0.0.1", 1972, "unused", "unused", valid_days=days)
+        for pem in (tls.ca, tls.client):
+            certificate = x509.load_pem_x509_certificate(pem.certificate.encode())
+            validity = certificate.not_valid_after_utc - certificate.not_valid_before_utc
+            assert validity == datetime.timedelta(days=days, hours=1)
+    with pytest.raises(ValueError, match="valid_days"):
+        IrisTls("127.0.0.1", 1972, "unused", "unused", valid_days=0)

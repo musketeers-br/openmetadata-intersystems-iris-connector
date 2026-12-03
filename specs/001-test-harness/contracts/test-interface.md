@@ -39,13 +39,19 @@ other test. It runs on the `latest-em` cells only (all three logins) and skips e
 | `client` | a client certificate and key signed by `ca`, for mutual TLS |
 | `client_certificate_required()` | context manager: within the block, the server requires a client certificate signed by `ca` |
 | `certificate_for_another_host()` | context manager: within the block, the server presents a certificate signed by `ca` for `wronghost.invalid`, so only a hostname check rejects it |
+| `tls_required()` | context manager: within the block, TLS is required (`SSLSupportLevel=2`), so a connection without TLS fails |
+
+Outside the fixture, spec 008's demo uses the class directly:
+- `IrisTls(..., valid_days=N)` sets how long the certificates stay valid (default 1);
+- `start(level=SSL_REQUIRED)` turns TLS on as required instead of optional (`SSL_OPTIONAL`, the default). Any other level is rejected.
 
 How it works:
 
-- **Certificates.** They are generated for each session with `cryptography`, valid for one day. The server certificate names the cell's host, `localhost` and `127.0.0.1`.
-- **Setup without Docker.** The administrator, through the driver's Native API in `%SYS`, writes the server files under the manager directory (`omd-test-tls/`), creates the SSL configuration `OMDTestTLS`, and sets it on the default superserver (`Security.Servers`, `SSLSupportLevel=1`).
+- **Certificates.** They are generated for each session with `cryptography`, valid for one day unless `valid_days` says otherwise. The server certificate names the cell's host, `localhost` and `127.0.0.1`.
+- **Setup without Docker.** The administrator, through the driver's Native API in `%SYS`, writes the server files under the manager directory (`omd-test-tls/`), creates the SSL configuration `OMDTestTLS`, and sets it on the default superserver (`Security.Servers`, `SSLSupportLevel=1`, or `2` with `level=SSL_REQUIRED`).
+- **Required TLS.** While TLS is required, the server refuses the administrator's usual connection without TLS. So the administrator then connects over TLS: it checks the server against `ca` (no hostname check) and offers `client`, so `stop()` and the switches keep working. Its client settings file lives in a local temporary directory, removed by `stop()`. `ISC_SSLconfigurations` is set only for the duration of each of its connects.
 - **Restore.** At session end the fixture restores the superserver's previous `SSLConfig` and `SSLSupportLevel`, and deletes the configuration and the files, even when tests fail.
-- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left. If `start()` fails before it records the previous settings, teardown does nothing, and the next session fixes what a killed session left.
+- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left. If that session left TLS required, a connection without TLS is refused, so `start()` connects over TLS without checking the server: the old CA is gone. If `start()` fails before it records the previous settings, teardown does nothing, and the next session fixes what a killed session left.
 - **xdist.** pytest-xdist gives each worker its own session, so each worker would run its own `start()`, and one worker's teardown would undo another's setup. Every test in `tests/integration/iris/` is in `xdist_group("iris_suite")` (rule 5), this fixture's tests and 008's included. With `--dist loadgroup` they all run on one worker. Run with `-n` only together with `--dist loadgroup`. CI and `make test-cell` do not use xdist.
 - **Connections.** Each operation opens its own administrator connection: a connection kept open across a change of the TLS settings stopped answering.
 - **Self-test.** `test_tls_fixture.py` checks the fixture through the driver alone, with its own settings file and no connector code:
@@ -53,7 +59,9 @@ How it works:
   - TLS works with `ca`, with `VerifyHost=1`;
   - `other_ca` fails;
   - the other-host certificate fails only with `VerifyHost=1`;
-  - mutual TLS fails without `client` and works with it.
+  - mutual TLS fails without `client` and works with it;
+  - with TLS required, a connection without TLS fails, TLS with `ca` works, and both switches still work inside the block;
+  - `start()` rejects levels other than optional and required, and `valid_days` sets the certificates' lifetime.
 
 Private: `_iris_endpoint` yields `(host, port, tag, started_here)` and owns the fallback container
 lifecycle. `iris_cell` depends on `seeded`, so every test that asks for its cell checks the fixtures.
