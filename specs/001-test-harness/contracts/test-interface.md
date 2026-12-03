@@ -49,9 +49,9 @@ How it works:
 
 - **Certificates.** They are generated for each session with `cryptography`, valid for one day unless `valid_days` says otherwise. The server certificate names the cell's host, `localhost` and `127.0.0.1`.
 - **Setup without Docker.** The administrator, through the driver's Native API in `%SYS`, writes the server files under the manager directory (`omd-test-tls/`), creates the SSL configuration `OMDTestTLS`, and sets it on the default superserver (`Security.Servers`, `SSLSupportLevel=1`, or `2` with `level=SSL_REQUIRED`).
-- **Required TLS.** While TLS is required, the server refuses the administrator's usual connection without TLS. So the administrator then connects over TLS: it checks the server against `ca` (no hostname check) and offers `client`, so `stop()` and the switches keep working. Its client settings file lives in a local temporary directory, removed by `stop()`. `ISC_SSLconfigurations` is set only for the duration of each of its connects.
+- **Required TLS.** While TLS is required, the server refuses the administrator's usual connection without TLS. So the administrator then connects over TLS: it checks the server against `ca` (no hostname check) and offers `client`, so `stop()` and the switches keep working. Its client settings file lives in a local temporary directory, removed by `stop()`. `ISC_SSLconfigurations` is set only for the duration of each of its connects, then its previous value comes back. The variable belongs to the whole process, so do not connect from another thread while the administrator connects.
 - **Restore.** At session end the fixture restores the superserver's previous `SSLConfig` and `SSLSupportLevel`, and deletes the configuration and the files, even when tests fail.
-- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left. If that session left TLS required, a connection without TLS is refused, so `start()` connects over TLS without checking the server: the old CA is gone. If `start()` fails before it records the previous settings, teardown does nothing, and the next session fixes what a killed session left.
+- **Recovery.** A session that was killed leaves the superserver on `OMDTestTLS`. The next session first returns it to the image default, no TLS, and removes what was left. If that session left TLS required, a connection without TLS is refused, so `start()` connects over TLS without checking the server: the old CA is gone. If `start()` fails before it records the previous settings, teardown changes nothing on the server, and the next session fixes what a killed session left. It still removes the local directory, which `start()` may have written while trying TLS.
 - **xdist.** pytest-xdist gives each worker its own session, so each worker would run its own `start()`, and one worker's teardown would undo another's setup. Every test in `tests/integration/iris/` is in `xdist_group("iris_suite")` (rule 5), this fixture's tests and 008's included. With `--dist loadgroup` they all run on one worker. Run with `-n` only together with `--dist loadgroup`. CI and `make test-cell` do not use xdist.
 - **Connections.** Each operation opens its own administrator connection: a connection kept open across a change of the TLS settings stopped answering.
 - **Self-test.** `test_tls_fixture.py` checks the fixture through the driver alone, with its own settings file and no connector code:
@@ -61,7 +61,10 @@ How it works:
   - the other-host certificate fails only with `VerifyHost=1`;
   - mutual TLS fails without `client` and works with it;
   - with TLS required, a connection without TLS fails, TLS with `ca` works, and both switches still work inside the block;
-  - `start()` rejects levels other than optional and required, and `valid_days` sets the certificates' lifetime.
+  - `start()` rejects levels other than optional and required, and `valid_days` sets the certificates' lifetime;
+  - after a failed `start()`, `stop()` leaves no local files.
+
+  The tests for the last two items need no IRIS but keep `@pytest.mark.iris`, because the runs select `-m iris`.
 
 Private: `_iris_endpoint` yields `(host, port, tag, started_here)` and owns the fallback container
 lifecycle. `iris_cell` depends on `seeded`, so every test that asks for its cell checks the fixtures.

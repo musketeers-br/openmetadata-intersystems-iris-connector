@@ -106,6 +106,10 @@ def test_tls_required(iris_tls, iris_cell, tmp_path, monkeypatch):
     _connect(iris_cell, tmp_path, monkeypatch, tls=False)
 
 
+# The tests below need no IRIS. They keep the marker because the matrix and `make test-cell` select
+# `-m iris`: without it, they would not run at all.
+
+
 @pytest.mark.iris
 def test_start_takes_optional_or_required_only():
     from tests.integration.iris.tls import IrisTls
@@ -129,3 +133,16 @@ def test_certificate_validity():
             assert validity == datetime.timedelta(days=days, hours=1)
     with pytest.raises(ValueError, match="valid_days"):
         IrisTls("127.0.0.1", 1972, "unused", "unused", valid_days=0)
+
+
+@pytest.mark.iris
+def test_failed_start_leaves_no_local_files():
+    from tests.integration.iris.tls import IrisTls
+
+    tls = IrisTls("127.0.0.1", 1, "unused", "unused")  # nothing listens on port 1
+    with pytest.raises(Exception):  # noqa: B017 - only the cleanup matters here
+        tls.start()
+    local = tls._local  # pylint: disable=protected-access
+    assert local is not None and local.exists()  # written for the attempt over TLS
+    tls.stop()
+    assert not local.exists()
