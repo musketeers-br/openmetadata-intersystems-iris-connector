@@ -1,0 +1,244 @@
+# Research: Release and upstream
+
+Decisions for spec 009. Questions marked **Open** need the user's or Henrique's answer; each has a
+recommendation. Nothing here cites private correspondence or depends on an undecided support channel.
+
+## R1. The contract for `make om-branch` (Henrique builds it)
+
+- **Decision**: [contracts/om-branch.md](contracts/om-branch.md) is the full specification: inputs (base,
+  overlay, patches), outputs (a local branch and a report), contents list, exit codes, determinism, and the
+  checks the command runs on its own result. Internals are his.
+- **Rationale**: the spec's decision was that he owns the build; a contract lets him start on 2026-12-04 and lets
+  us accept the result by checklist.
+- **Base**: **Open**. Recommendation: OpenMetadata's current `main` at a commit the command records, because the
+  upstream pull request must apply to main; the pinned 2.1.1 stays the development base. If main breaks an edit,
+  the command's exit code 2 names the file and patch, and the fallback is the newest release tag.
+- **Alternatives**: building on 2.1.1 only (the pull request would not apply to main); specifying the internals
+  (not ours to plan).
+- **Risk**: the schedule. He confirms the date; if it slips past 2026-12-09 the review checkpoint (2026-12-11)
+  has no branch to look at. Fallback: the user opens the pull request from a hand-made branch, using the same
+  contract list as a checklist.
+
+## R2. The public-text check
+
+- **Decision**: one offline pytest file, `fixtures/iris/test_public_text.py`, scanning every tracked text file
+  (`git ls-files`, like `test_repo_rules.py`), with four rule groups and a reviewed allow-list that names a
+  reason per exception:
+  1. secrets: JWT-shaped strings, private-key blocks, cloud-key prefixes; the demo's fixed throwaway credentials
+     are on the allow-list, by file;
+  2. personal paths: home-directory paths of a person's machine (macOS and Linux);
+  3. status text in the README, `docs/` and `demo/`: "work in progress", "this README is a stub", "coming soon";
+  4. private-correspondence and undecided-channel wording: a deliberately narrow word list (decision of 2026-12-03):
+     the name of the support channel, support mailbox patterns, and phrases that quote or summarize a message,
+     call or meeting. It excludes generic words (for example "collaborator"). The list lives in the test file,
+     built from split strings so the file does not trip itself; the artifacts of this spec describe the rule
+     by category and never quote the phrases.
+  A fifth rule scans for the commit-trailer patterns of AI attribution in tracked text, since the documents
+  describe commit rules.
+- **Rationale**: it is the cheapest check that makes three constraints (no secrets, no correspondence, no
+  channel dependence) fail closed. It reuses the pattern already accepted in 001 (a repository-rules test).
+- **Scope** (decided 2026-12-03): every tracked file outside `.specify/` and the test itself, with a reviewed
+  exception list of `(file, rule, reason)`. Specs are included: they are public.
+- **Alternatives**: a pre-commit hook (not enforced in CI); a secret scanner service (new tool, new image).
+- **Consequence**: `docs/upstream/README.md` currently describes how reports to the dialect's and engine's
+  owners would be sent. It is scrubbed (task): it becomes an optional inventory ("reports that could be
+  made") with the channel left to the user, and the check keeps it that way.
+
+- **Result (T008 and T035, 2026-12-03)**: `pytest fixtures` without IRIS (everything except `test_seed.py` and
+  `test_cell_login.py`, which need a running container): 66 passed. The five offline files together
+  (`test_public_text`, `test_licences`, `test_docs_links`, `test_repo_rules`, `test_gap_report`): 59 passed in
+  0.37 s of test time (0.98 s wall, interpreter start included); the three new or extended files add about 0.3 s,
+  under the 5 s limit. `make docs-check`: table up to date. No workflow change is needed: the step "Fixture
+  tests" of `.github/workflows/iris-matrix.yml` runs `python -m pytest fixtures`.
+  - Reviewed exceptions at this date: `test_public_text.py` `EXCEPTIONS`: none (no demo credential matches a rule).
+    `test_docs_links.py` `WORDING_ALLOWED`: five lines (the README heading "Limitations", the "Known limitations"
+    heading of the docs page, the help panel's Connection Options text, and two lines of the upstream inventory that
+    quote a message draft and an IRIS error text), each with its reason in the file. `HIDDEN_FROM_USERS`: GAP-004,
+    005, 006, 020 (GAP-006 waits for the decision of T024).
+  - The public-text rule `correspondence` leaves out the words "mailbox" and "support contract" that the
+    first draft had: the spec artifacts name the rule by those words, and specs are scanned. The rule keeps the
+    channel's name, support addresses and phrases that quote or summarize a message, call or meeting.
+
+## R3. The licence check
+
+- **Decision**: `fixtures/iris/test_licences.py`, offline: the root `LICENSE` is Apache-2.0; `overlay/ingestion/LICENSE`
+  equals the Collate Community License 1.0 text; every Python file under `overlay/ingestion/` carries
+  OpenMetadata's header; no driver or dialect source is tracked (no `intersystems`/`iris` driver directory, no
+  vendored wheel); the `iris` extra is the only place the driver is named in packaging patches.
+- **Rationale**: it enforces the constitution's licensing rule (FR-003) and ADR-0003 in CI, before OpenMetadata's
+  maintainers look at headers.
+- **First step of the task**: list what `test_repo_rules.py` and earlier specs already assert, and only add what is
+  missing, to avoid duplicates.
+
+- **Findings (T004, 2026-12-03)**: what exists at base 23fba07, and what is new.
+  - `fixtures/iris/test_repo_rules.py` asserts two things: connector tests write only to `Scratch` and create no
+    users or grants, and no tracked file names the planning repository (self-contained documents). Nothing on
+    secrets, personal paths, status text, correspondence, attribution or licences.
+  - `fixtures/iris/test_gap_report.py` asserts the format of `GAP-REPORT.md` (headings, labels, ids in sequence,
+    components, tracks).
+  - `fixtures/iris/test_docs_links.py` asserts the GAP links of `docs/connector/iris/*.md` (R7).
+  - The other tests under `fixtures/iris/` cover the seed, the cell's login, the dialect check and the help panel.
+  - No test reads `LICENSE`, `overlay/ingestion/LICENSE`, file headers or packaging patches.
+  - CI runs `python -m pytest fixtures -q -rs` in the step "Fixture tests" of `.github/workflows/iris-matrix.yml`,
+    on every cell, so new files under `fixtures/` run without a workflow change.
+
+  | Rule of `contracts/checks.md` | Status |
+  |---|---|
+  | secret, personal path, status text, correspondence or channel, attribution | new (`test_public_text.py`) |
+  | root licence, ingestion licence, headers, driver, extra | new (`test_licences.py`) |
+  | scope (README, help panel, release docs, upstream inventory) and wording | new (extends `test_docs_links.py`) |
+  | existence, coverage | already covered by `test_docs_links.py` |
+  | self-contained documents (no planning repository name) | already covered by `test_repo_rules.py`; not repeated |
+
+## R4. The pre-open checklist
+
+- **Decision**: `docs/release/pre-open-checklist.md`, one line per item with an evidence link, written so the
+  user can tick it on the review checkpoint day (2026-12-11):
+  1. OpenMetadata's connector development guide, review guide and `REVIEW.md` re-read at the base commit; the
+     versions are recorded (R10).
+  2. The produced branch is the checked output of `make om-branch` (report attached), based on a recorded commit.
+  3. A test for each change: the connector's unit and integration tests, the schema, the test-connection
+     definition, the server converter and the UI registration, each mapped to a test.
+  4. UI evidence: the demo's screen recording (re-recorded if the UI changed).
+  5. Licences and headers: the licence check green; the driver only as the optional `iris` extra.
+  6. Formatting and generated-file freshness green on the branch.
+  7. The project's own CI matrix green on the commit the branch was built from.
+  8. Issue #21743 linked; the Slack announcement posted (human).
+  9. Every limitation in the description has a gap link; the regular-expression gap re-checked on main (R7).
+  10. No private correspondence, no channel dependence, no AI attribution in the description or commits.
+- **Rationale**: it turns FR-009 into something testable and puts the evidence in one place.
+
+## R5. The pull request text
+
+- **Decision**: `docs/release/pr-description.md`, written from the checklist: what it adds, scope by user story,
+  how it was tested (matrix cells, tracks), supported versions, the optional extra and its separate terms,
+  known limitations with gap links (absolute links to the public repository's report, because the report is
+  not part of the OpenMetadata tree), the demo and recording, and "CI not yet enabled for first-time
+  contributors" if so. The public-text and gap checks run on it.
+- **Alternatives**: writing it on the day (risk of an unchecked claim).
+
+## R6. The maintenance routine
+
+- **Decision**: `docs/release/maintenance.md`: owner the user (Henrique as backup); check the pull request
+  every 7 days and always within 2 days of a CI or review notification; post an update or a nudge before 14
+  days of silence; the stale bot's 37-day limit is the hard stop, never approached. Every requested change is
+  made in the overlay and the branch rebuilt with `make om-branch` (FR-013). A nudge template lives in the file.
+- **Rationale**: FR-012 as a written routine; the human cadence is the user's, the repository only fixes the rule.
+
+## R7. The gap check, GAP-006 and the regular-expression re-check
+
+- **Decision**: extend `fixtures/iris/test_docs_links.py` (it already checks GAP links in
+  `docs/connector/iris/*.md` and the hidden-entry allow-list):
+  1. add the README, the help panel, `docs/release/*.md` and `docs/upstream/README.md` to the scanned files;
+  2. add the wording rule: a line that says "limitation", "known issue", "not supported", "no effect" or
+     "workaround" must contain a gap link or sit on a reviewed allow-list with a reason. The word list is tuned
+     on the existing docs in the first task, so the rule starts green and only new text can break it.
+- **GAP-006** (stray `print` in the dialect): **Decided 2026-12-03 by the user: a docs row** (T024). Applied in T025: a row in
+  the known-limitations table of `docs/connector/iris/index.md` linking GAP-006, and GAP-006 removed from
+  `HIDDEN_FROM_USERS`. The recommendation below was followed.
+  Earlier text: Recommendation: give it a docs row
+  ("one extra line per column in ingestion logs") instead of hiding it. It costs one row, and reviewers read logs.
+- **GAP-019 re-check**: before the upstream issue or pull request, run the entry's reproduction on the matrix
+  and read OpenMetadata main's regex test validators to see whether the fallback to `LIKE` on an error still
+  exists. Record the commit and the date in GAP-019 and in the upstream inventory's section D. Henrique
+  confirms the date; the step is a task with that dependency.
+- **Reproduction currency (FR-015)**: the gap entries are rerun with `docs/upstream/gap_repros.py` on the tracks
+  in use before the checkpoint; entries that cannot be rerun already say why.
+
+- **Findings (T022, 2026-12-03)**: what `test_docs_links.py` asserts at base 23fba07.
+  - Scanned folder: `docs/connector/iris/*.md` only. Links are matched with `(\S*GAP-REPORT.md#gap-NNN`.
+  - Existence: a linked GAP must be an entry of `GAP-REPORT.md`. Coverage: every entry must be linked or be in
+    `HIDDEN_FROM_USERS`, with a non-empty reason, naming only existing entries. Entry format is in
+    `test_gap_report.py`.
+  - `HIDDEN_FROM_USERS`: GAP-004 and GAP-005 (dialect state the connector presets, ADR-0015), GAP-006 (stray
+    print in the dialect, "debatable"), GAP-020 (compiled around, no user-visible effect).
+  - Lines with the words of the wording rule (before the rule exists), outside `GAP-REPORT.md`:
+
+    | File | Line | Words | Gap link on the line |
+    |---|---|---|---|
+    | `README.md` | 22 | Limitations | no (the README is rewritten in T007) |
+    | `docs/connector/iris/index.md` | 89, 90 | not supported | no (two profiler rows; the second says how to exclude the columns) |
+    | `docs/connector/iris/index.md` | 150 | Known limitations | no (section heading, the table below it links the entries) |
+    | `docs/connector/iris/index.md` | 172, 205 | no effect | yes |
+    | help panel `Iris.md` | 82 | no effect | no (Connection Options; the link is in the docs, the panel is plain text) |
+    | `docs/upstream/README.md` | 55 | workarounds | no (intro of report A, inside a quoted message draft) |
+    | `docs/upstream/README.md` | 176 | not supported | no (quotes an IRIS error text) |
+
+    T023 starts green by allow-listing, with a reason, the lines that are headings, quoted error text or a message
+    draft, and by adding a gap link to the rows that can carry one (profiler rows, help panel text).
+
+## R8. The Open Exchange listing
+
+- **Decision**: `docs/release/open-exchange.md` with the checklist and the text, written from technical facts:
+  name; one-line and long description; the IRIS and OpenMetadata versions it works with; install steps
+  (the optional extra and its separate terms); licence; repository, docs and demo links; the recording;
+  least-privilege grants; known limitations by link; where to report a problem (the repository's issue tracker).
+- **Open (small)**: the exact form fields are the user's to check against the submission form; the checklist
+  says so and is adjusted by the user when they start the submission.
+- **Alternatives**: none; approval is external.
+
+## R9. The 008 follow-ups
+
+- **Demo token from the environment: IN.** Reason: three workflow files ask the user to paste a token into
+  tracked YAML, which is exactly the habit the secret check forbids and reviewers dislike; OpenMetadata's
+  workflow loader expands environment variables, so the change is `jwtToken: "${OM_JWT}"` plus one README step
+  that exports it. Cost: small. Test: the secret rule of R2 stays green with the placeholder gone.
+- **`hosts` parameter on `IrisTls`: OUT.** Reason: it edits a fixture owner's helper used only by the demo's
+  TLS script and the TLS tests; the shortcut is documented in the script, works, and is demo-only. It does not
+  affect the pull request. Revisit after the release.
+
+- **Note (T033, 2026-12-03)**: the loader is `ingestion/src/metadata/config/common.py` (`load_config_file`, line 108:
+  `os.path.expandvars` on the raw file text), so the reference is `${OM_JWT}`; the name `OM_JWT` is ours. Checked
+  offline: all three workflow files load with `OM_JWT` set and give its value as `jwtToken`. `make demo-ingest`
+  passes the variable with `docker compose exec -e OM_JWT` and stops with a message when it is empty. Not run
+  against a demo stack (no start, no image).
+- **Decisions recorded (T034)**: the `hosts` follow-up is out, as above, on 2026-12-03. The comment in
+  `demo/tls/enable-tls.py` that names the SAN shortcut as demo-only stays unchanged. No code change.
+
+## R10. OpenMetadata docs location and guide versions
+
+- **Open**. What the OpenMetadata tree shows (2.1.1): the contributor guide points to documentation hosted on
+  their site for setup, the development guide for connectors lives in `DEVELOPER.md` and `skills/`, the review
+  bar in `REVIEW.md`, and the UI help panel markdown is in the UI tree (already in our overlay). The user docs
+  are outside the code tree.
+- **Recommendation**: the code pull request carries the help panel (in the UI tree); the connector page
+  (`docs/connector/iris/`) goes as a companion pull request to OpenMetadata's documentation, after maintainers
+  say where and in which format, which the Slack announcement asks first. Task: record the commit and date of
+  `CONTRIBUTING.md`, `DEVELOPER.md` and `REVIEW.md` read at the base.
+- **Findings (T002, 2026-12-03)**: read at `open-metadata/OpenMetadata` `main`, commit
+  `49979d8177c705651b09b0b218db804f748ee110` (committed 2026-12-03), through a sparse, blob-less, shallow clone of
+  `CONTRIBUTING.md`, `DEVELOPER.md`, `REVIEW.md` and `skills/` (6.4 MB; the scratch directory is deleted).
+  - The connector guide `skills/connector-building/SKILL.md` lists seven registration points. The only
+    documentation among them is the field-level help markdown at
+    `openmetadata-ui/.../public/locales/en-US/{ServiceType}/{Name}.md`, "rendered in the Add Service form"
+    (table row 7, checklist line "docs markdown in public/locales/en-US"). That is our `Iris.md`.
+  - None of the files read names a place or a format for a connector's user documentation page, and none points to a
+    separate documentation repository. `REVIEW.md` and `skills/pr-checklist/SKILL.md` say a durable decision (a
+    contract, a default, a limit) belongs in a `docs/decisions/` record, because the squash-merge drops the pull
+    request description. That is about decisions in the code repository, not user pages.
+  - So the evidence supports the recommendation: the code pull request carries the help panel; the connector page
+    stays outside the code pull request until the maintainers say where it goes (the question of T018). The
+    open point stays open: the files are silent, not against.
+  - New point for the checklist (T014): `REVIEW.md` expects a decision record for durable decisions. The pull request
+    may need a short `docs/decisions/` entry if it adds a contract; to ask in T018.
+- **Alternatives**: put the page in the code pull request (it would be rejected if docs live elsewhere).
+
+## R11. Schedule and risks
+
+| Date | What | Owner |
+|---|---|---|
+| 2026-12-04 | Contract handed to Henrique; README rewrite and the three checks start | planner, implementer |
+| 2026-12-08 | Checks green on the default branch; demo token in; docs/release drafts ready | implementer |
+| 2026-12-09 | `make om-branch` dry run on current main; report attached | Henrique |
+| 2026-12-10 | GAP-019 and gap reproductions re-run; GAP-006 decided | implementer, reviewer |
+| 2026-12-11 | Review checkpoint: pre-open checklist walked | everyone |
+| 2026-12-12 | Repository made public (if not yet); Slack announcement | user |
+| ~2026-12-14 | Upstream pull request opened (and the issue, if needed) | user |
+| 2026-12-18 | Delivery: pull request open and linked, listing submitted | user |
+
+The branch build checks free disk first (contract exit code 6): the host has been close to full during this
+project, so a failed build must not leave a half-built tree.
+
+Risks: the branch build slips (fallback in R1); main moves under the patches (exit code 2, rebuild); CI is not
+enabled for first-time contributors (description says so, our CI is the evidence); the second OpenMetadata tree
+uses about 3 GB of disk (Docker Footprint).
