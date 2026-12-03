@@ -12,6 +12,7 @@ The official driver and dialect are distributed under the InterSystems External 
 - `ingestion/setup.py` gets an `"iris"` entry in its `plugins` map with `intersystems-irispython` and `sqlalchemy-intersystems-iris`. The pinned versions follow OpenMetadata's convention in that file.
 - The packages are never vendored or modified.
 - The connector docs (spec 008) state the licence terms of the extra and link to them.
+  They do so in the Requirements section of [docs/connector/iris/index.md](../connector/iris/index.md#requirements).
 - Our repository's README (spec 009) states the same.
 
 ## Consequences
