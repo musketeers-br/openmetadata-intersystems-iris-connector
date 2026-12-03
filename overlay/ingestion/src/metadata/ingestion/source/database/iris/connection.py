@@ -12,9 +12,13 @@
 Source connection handler
 """
 
+import atexit
+import os
 import re
 import threading
-from functools import partial
+import uuid
+from functools import partial, update_wrapper
+from pathlib import Path
 from urllib.parse import quote_plus
 
 from sqlalchemy import event, inspect
@@ -56,10 +60,18 @@ from metadata.ingestion.source.database.iris.queries import (
 from metadata.utils.constants import THREE_MIN
 from metadata.utils.filters import filter_by_schema
 from metadata.utils.importer import MissingPluginException
+from metadata.utils.secure_tempfile import remove_secret_temp_file, write_secret_temp_file
+from metadata.utils.ssl_manager import SSLManager
 
 # "IRIS for UNIX (...) 2026.1 (Build 233U) ..." or "... 2025.3.0L (Build 226U) ..."
 _ZVERSION_RE = re.compile(r"\b(\d{4})\.(\d+)(?:\.(\d+))?[A-Za-z]*\s*\(Build")
 _PRESET_LOCK = threading.Lock()
+
+_SETTINGS_ENV = "ISC_SSLconfigurations"
+_TLS_LOCK = threading.Lock()
+# shortcut: ISC_SSLconfigurations is process-wide, so one process serves one set of TLS settings files; an
+# ingestion workflow is one service per process. Upgrade if a process must hold two IRIS services with TLS.
+_tls_state: dict = {"file": None, "previous": None}
 
 
 def get_connection_url(connection: IrisConnectionConfig) -> str:
@@ -120,6 +132,90 @@ def preset_dialect_state(dialect, connect_args, connect_kwargs) -> None:
             connection.close()
 
 
+def _ssl_values(connection: IrisConnectionConfig):
+    """The sslConfig body when at least one of its three fields is filled in, else None."""
+    ssl = connection.sslConfig.root if connection.sslConfig else None
+    if ssl and (ssl.caCertificate or ssl.sslCertificate or ssl.sslKey):
+        return ssl
+    return None
+
+
+def drop_tls_settings_file() -> None:
+    """Remove the per-process settings file and put ISC_SSLconfigurations back as it was."""
+    with _TLS_LOCK:
+        path, previous = _tls_state["file"], _tls_state["previous"]
+        if path is None:
+            return
+        remove_secret_temp_file(path)
+        if os.environ.get(_SETTINGS_ENV) == path:
+            if previous is None:
+                os.environ.pop(_SETTINGS_ENV, None)
+            else:
+                os.environ[_SETTINGS_ENV] = previous
+        _tls_state.update(file=None, previous=None)
+
+
+def _append_tls_section(section: str) -> str:
+    """Append one section to the per-process settings file, creating it on first use; return its path."""
+    with _TLS_LOCK:
+        if _tls_state["file"] is None:
+            inherited = os.environ.get(_SETTINGS_ENV)
+            # An unreadable user file raises here: silently dropping the user's sections would break their other
+            # configurations.
+            text = Path(inherited).read_text() if inherited else ""
+            text = text if not text or text.endswith("\n") else text + "\n"
+            _tls_state.update(file=str(write_secret_temp_file(text, suffix=".ini")), previous=inherited)
+            atexit.register(drop_tls_settings_file)
+        with Path(_tls_state["file"]).open("a", encoding="utf-8") as stream:
+            stream.write(section)
+        os.environ[_SETTINGS_ENV] = _tls_state["file"]
+        return _tls_state["file"]
+
+
+def prepare_tls(connection: IrisConnectionConfig) -> tuple[dict[str, str], SSLManager | None]:
+    """
+    TLS through the driver's `sslconfig` (spec 008, research R3). The CA, certificate and key become user-only
+    temp files; one section naming them is appended to the process's settings file; the section name is the
+    `sslconfig` connect argument. Nothing is done without sslConfig. The caller cleans up the returned manager.
+    """
+    ssl = _ssl_values(connection)
+    if ssl is None:
+        return {}, None
+    if ssl.sslCertificate and not ssl.sslKey:
+        raise ValueError("SSL Key is missing: a client certificate needs its private key")
+    if ssl.sslKey and not ssl.sslCertificate:
+        raise ValueError("SSL Certificate is missing: a private key needs its client certificate")
+    manager = SSLManager(ca=ssl.caCertificate, cert=ssl.sslCertificate, key=ssl.sslKey)
+    name = f"omd_{uuid.uuid4().hex[:8]}"
+    lines = [f"[{name}]", "TLSMinVersion=16", "TLSMaxVersion=32"]
+    if manager.ca_file_path:
+        lines += ["VerifyPeer=2", "VerifyHost=1", f"CAFile={manager.ca_file_path}"]
+    else:
+        lines += ["VerifyPeer=0"]  # encrypts, does not authenticate the server (documented)
+    if manager.cert_file_path:
+        lines += [f"CertFile={manager.cert_file_path}", f"KeyFile={manager.key_file_path}", "KeyType=2"]
+    try:
+        _append_tls_section("\n".join(lines) + "\n")
+    except Exception:
+        manager.cleanup_temp_files()
+        raise
+    return {"sslconfig": name}, manager
+
+
+def with_timeout_hint(step, has_ssl_config: bool):
+    """Wrap a Test Connection step: a bare "Communication timed out" without sslConfig often means the server requires TLS."""
+
+    def run(*args, **kwargs):
+        try:
+            return step(*args, **kwargs)
+        except Exception as exc:
+            if has_ssl_config or "Communication timed out" not in str(exc):
+                raise
+            raise RuntimeError(f"{exc}. The server may require TLS: fill in the SSL settings.") from exc
+
+    return update_wrapper(run, step, assigned=(), updated=())
+
+
 def _schemas_in_scope(engine: Engine, schema_filter: FilterPattern | None) -> list:
     return [schema for schema in inspect(engine).get_schema_names() if not filter_by_schema(schema_filter, schema)]
 
@@ -146,10 +242,14 @@ class IrisConnection(BaseConnection[IrisConnectionConfig, Engine]):
         except ImportError as exc:
             raise MissingPluginException("iris") from exc
 
+        tls_arguments, ssl_manager = prepare_tls(self.service_connection)
+        if ssl_manager:
+            self._on_close(ssl_manager.cleanup_temp_files)
+
         engine = create_generic_db_connection(
             connection=self.service_connection,
             get_connection_url_fn=get_connection_url,
-            get_connection_args_fn=get_connection_args_common,
+            get_connection_args_fn=lambda connection: {**get_connection_args_common(connection), **tls_arguments},
         )
         event.listen(
             engine,
@@ -167,7 +267,9 @@ class IrisConnection(BaseConnection[IrisConnectionConfig, Engine]):
         engine = self.client
         schema_filter = self.service_connection.schemaFilterPattern
         test_fn = {
-            "CheckAccess": partial(test_connection_engine_step, engine),
+            "CheckAccess": with_timeout_hint(
+                partial(test_connection_engine_step, engine), _ssl_values(self.service_connection) is not None
+            ),
             "GetSchemas": partial(execute_inspector_func, engine, "get_schema_names"),
             "GetTables": partial(_check_tables, engine, schema_filter),
             "GetViews": partial(_check_views, engine, schema_filter),
