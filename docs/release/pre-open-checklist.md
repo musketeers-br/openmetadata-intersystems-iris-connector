@@ -1,0 +1,39 @@
+# Pre-open checklist for the OpenMetadata pull request
+
+The ten things that must hold before the connector's pull request is opened against OpenMetadata's main
+repository. An empty **Evidence** cell means not done. The user walks this list at the review checkpoint
+(2026-12-11), ticks the items that have evidence, and gives every open item an owner and a date.
+
+Owners: **planner**, **implementer**, **Henrique** (Henrique Dias), **user**.
+
+| # | Item | Owner | Date | Evidence | Done |
+|---|---|---|---|---|---|
+| 1 | OpenMetadata's connector guide, review guide and `REVIEW.md` re-read at the base commit; the versions are recorded | implementer | 2026-12-05 | [research R10](../../specs/009-release-upstream/research.md): read at commit `49979d8` on 2026-12-03 | [ ] |
+| 2 | The branch is the checked output of `make om-branch`, based on a recorded OpenMetadata commit, with its report attached | Henrique | 2026-12-09 | | [ ] |
+| 3 | A test for each change (see the table below) | implementer | 2026-12-10 | [the table below](#item-3-each-change-and-its-test) | [ ] |
+| 4 | UI evidence: the demo's screen recording, re-recorded if the UI changed | user | 2026-12-11 | | [ ] |
+| 5 | Licences and headers: the licence check is green and the driver is only the optional `iris` extra | implementer | 2026-12-08 | [`test_licences.py`](../../fixtures/iris/test_licences.py) | [ ] |
+| 6 | Formatting and generated files are fresh on the branch | Henrique | 2026-12-09 | | [ ] |
+| 7 | The project's own CI matrix is green on the commit the branch was built from | user | 2026-12-11 | | [ ] |
+| 8 | Issue #21743 is linked and the contributor announcement is posted | user | 2026-12-12 | | [ ] |
+| 9 | Every gap named in the description has a gap link, and the regular-expression gap was re-checked on OpenMetadata's main | implementer | 2026-12-10 | [`test_docs_links.py`](../../fixtures/iris/test_docs_links.py); the re-check is in [GAP-019](../../GAP-REPORT.md#gap-019--no-regular-expression-predicate-in-iris-sql) once done | [ ] |
+| 10 | No private correspondence, no channel dependence and no AI attribution in the description or the commits | implementer | 2026-12-08 | [`test_public_text.py`](../../fixtures/iris/test_public_text.py) | [ ] |
+
+The offline checks of items 5, 9 and 10 run in `pytest fixtures`, in every CI cell.
+
+## Item 3: each change and its test
+
+| Change | Where it lives | Tested by |
+|---|---|---|
+| The connector (metadata, lineage, queries, types, sampler, test-suite interface) | `ingestion/src/metadata/ingestion/source/database/iris/` | `ingestion/tests/unit/topology/database/test_iris*.py`; `ingestion/tests/integration/iris/` against IRIS |
+| The connection schema | `openmetadata-spec/.../connections/database/irisConnection.json`, and the `databaseService.json` patch | `test_connection.py`, `test_tls.py` (integration); the help panel check `fixtures/iris/test_help_panel.py` |
+| The test-connection definition | `openmetadata-service/.../testConnections/database/iris.json` | `test_connection.py` (the steps run against IRIS) |
+| The server's secrets converter | `IrisConnectionClassConverter.java`, and the `ClassConverterFactory.java` patch | to map: no test found in this repository yet (to settle with Henrique before the checkpoint) |
+| The UI registration (icon, service type, help panel) | the three `openmetadata-ui` patches, the icon and `Iris.md` | `fixtures/iris/test_help_panel.py`; the recording of item 4 |
+| The profiler's registry and median | `ingestion__src__metadata__profiler__orm__*.patch` | `test_iris_median.py`, `test_profiler.py`, `test_sampling.py` |
+| The `iris` extra | `ingestion__setup.py.patch` and `ingestion__uv.lock.patch` | `test_licences.py` |
+
+## Done
+
+When the pull request is delivered (item list complete, pull request open and linked in the README's
+Upstream section), the user records "delivered" here with the date.
