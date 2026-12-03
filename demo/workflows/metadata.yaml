@@ -1,0 +1,32 @@
+# Demo workflow (spec 008). Every value here is throwaway and for the local demo only: the IRIS login omd_reader
+# and its password come from the repository fixtures (make demo-seed), and the OpenMetadata server is the demo stack.
+# It runs inside the ingestion container (make demo-ingest WORKFLOW=metadata), so the addresses are the compose network
+# names: iris:1972 and openmetadata-server:8585, never localhost.
+# Replace <ingestion-bot token> with the token of the ingestion-bot (Settings > Bots > ingestion-bot > token).
+source:
+  type: iris
+  serviceName: iris_demo
+  serviceConnection:
+    config:
+      type: Iris
+      hostPort: iris:1972
+      username: omd_reader
+      authType:
+        password: Reader123
+      namespace: USER
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      includeViews: true
+      # A pipeline pattern replaces the connection's default completely (GAP-012): keep the system schemas out.
+      schemaFilterPattern:
+        excludes: ["^%", "^INFORMATION_SCHEMA$", "^Ens"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://openmetadata-server:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: "<ingestion-bot token>"

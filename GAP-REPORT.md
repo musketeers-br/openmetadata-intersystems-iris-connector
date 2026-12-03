@@ -598,3 +598,54 @@ handles itself with nothing to report. An issue is opened only after both develo
   (spec 007, research R6): the pin would not replace the vendored copy and would only mix two sets of files.
 - **User workaround:** none needed for dbt. Do not install dbt-iris in the connector's environment (ADR-0002, ADR-0011).
 - **Upstream:** not raised yet.
+
+### GAP-023 — The official dialect ignores the URL query, so `connectionOptions` has no effect
+
+- **Component:** official dialect
+- **IRIS tracks:** latest-em reproduced; latest-cd not tested; latest-preview not tested
+- **Found in spec:** 008-ui-docs-demo
+- **Reproduction:** offline, with `.om/env/bin/python` (no server is contacted)
+
+  ```python
+  import sqlalchemy as sa
+  from sqlalchemy.engine import make_url
+  import sqlalchemy_intersystems_iris  # noqa: F401
+  d = sa.create_engine("iris://u:p@h:1972/USER").dialect
+  print(d.create_connect_args(make_url("iris://u:p@h:1972/USER?sslconfig=X")))
+  print(d.create_connect_args(make_url("iris://u:p@h:1972/USER")))
+  # both: ([], {'hostname': 'h', 'port': 1972, 'namespace': 'USER', 'username': 'u', 'password': 'p', 'autoCommit': False})
+  ```
+
+  With a server, a connection through `connect_args={"sslconfig": "<section>"}` reaches the driver (T001 of spec 008).
+- **Expected:** options in the URL query reach the driver, as in other SQLAlchemy dialects.
+- **Actual:** `create_connect_args` builds a fixed dictionary and never reads `url.query`, so the connection
+  options the connector appends to the URL are dropped.
+- **Connector behavior:** TLS and driver options go through the connect arguments (`connectionArguments`,
+  and `sslconfig` set by the TLS fields). The `connectionOptions` field is shown in the form and ignored.
+- **User workaround:** use `connectionArguments` instead of `connectionOptions`.
+- **Upstream:** not raised yet.
+
+### GAP-024 — The driver takes TLS only from a settings file named by a process-wide variable, and does not check the host name by default
+
+- **Component:** official driver
+- **IRIS tracks:** latest-em reproduced; latest-cd not tested; latest-preview not tested
+- **Found in spec:** 008-ui-docs-demo
+- **Reproduction:** on `latest-em` with the repository's `iris_tls` fixture (`tests/integration/iris/tls.py`, the
+  cases of `test_tls_fixture.py`), as the administrator
+
+  ```python
+  # settings file: [omd]  TLSMinVersion=16  TLSMaxVersion=32  VerifyPeer=2  CAFile=<ca.pem>
+  os.environ["ISC_SSLconfigurations"] = "<settings file>"
+  iris.connect(host, port, "USER", "_SYSTEM", "SYS", sslconfig="omd")   # works with the session CA
+  # with a server certificate issued for another host name: still works until VerifyHost=1 is added to the section
+  ```
+
+- **Expected:** a connection option for the CA, and a host-name check by default.
+- **Actual:** TLS is configured only through a settings file whose path is the process-wide variable
+  `ISC_SSLconfigurations`; a certificate for another host name is accepted on the chain alone. A server that
+  requires TLS answers a plaintext client only with "Communication timed out" after about 5 seconds.
+- **Connector behavior:** one settings file per process, with one section per connection, and `VerifyHost=1`
+  when a CA is given. A user's `ISC_SSLconfigurations` is copied first. Test Connection adds a hint to the
+  timeout when no TLS field is filled in.
+- **User workaround:** none needed; one process should connect to one set of TLS settings at a time.
+- **Upstream:** not raised yet.

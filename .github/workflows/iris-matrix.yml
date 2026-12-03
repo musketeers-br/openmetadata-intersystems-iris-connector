@@ -47,6 +47,8 @@ jobs:
         run: make om-import
       - name: Round trip leaves overlay/ and patches/ unchanged
         run: make om-check
+      - name: The docs type table matches the connector's type map
+        run: make docs-check
 
   iris:
     name: iris-${{ matrix.tag }}-${{ matrix.login }}

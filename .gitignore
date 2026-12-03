@@ -23,3 +23,7 @@ fixtures/dbt/target/
 fixtures/dbt/logs/
 fixtures/dbt/dbt_packages/
 fixtures/dbt/.user.yml
+
+# 008: demo
+demo/.venv/
+demo/tls/out/

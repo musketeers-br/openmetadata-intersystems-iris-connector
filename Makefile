@@ -1,5 +1,5 @@
 # Overlay workflow for the IRIS connector (ADR-0014). Targets stay small; logic is in scripts/.
-.PHONY: om-import om-export om-check om-image om-ui-codegen
+.PHONY: om-import om-export om-check om-image om-ui-codegen docs-types docs-check demo-up demo-seed demo-ingest demo-tls demo-tls-off demo-down
 
 om-import:
 	@scripts/om-import.sh
@@ -15,6 +15,13 @@ om-image:
 
 om-ui-codegen:
 	@scripts/om-ui-codegen.sh
+
+# --- 008: connector docs ---
+docs-types:
+	@scripts/docs-types.sh render
+
+docs-check:
+	@scripts/docs-types.sh check
 
 # --- 001: test harness ---
 # One local cell: make test-cell TAG=latest-cd LOGIN=reader_dict [PORT=11972]. Host port 1972 stays free.
@@ -44,3 +51,32 @@ test-cell: om-test-deps iris-up iris-seed
 # Spec 007: build the sample dbt project against the fixture IRIS (after make iris-up iris-seed), then make om-export.
 dbt-artifacts:
 	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(PORT) FIXTURES_PYTHON=$(FIXTURES_PYTHON) fixtures/dbt/build-artifacts.sh
+
+# --- 008: demo (demo/README.md). Project iris-demo, so it never touches a developer stack. ---
+IRIS_DEMO_ROOT := $(CURDIR)
+DEMO_COMPOSE = IRIS_DEMO_ROOT=$(IRIS_DEMO_ROOT) docker compose -p iris-demo \
+	-f .om/docker/docker-compose-quickstart/docker-compose-postgres.yml -f demo/compose.override.yml
+DEMO_PORT ?= 11972
+WORKFLOW ?= metadata
+
+demo-up:
+	@$(DEMO_COMPOSE) up -d --wait --wait-timeout 900
+
+# The seed runs from the host in a plain venv (the connector's own environment is not needed).
+demo-seed:
+	@docker exec iris-demo-iris iris session IRIS -U %SYS '##class(Security.Users).UnExpireUserPasswords("*")' >/dev/null
+	@[ -x demo/.venv/bin/python ] || { uv venv -q demo/.venv && uv pip install -q --python demo/.venv/bin/python -r fixtures/iris/requirements.txt; }
+	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(DEMO_PORT) demo/.venv/bin/python fixtures/iris/seed.py
+
+# make demo-ingest WORKFLOW=metadata|profiler|dbt: runs demo/workflows/<name>.yaml in the ingestion container.
+demo-ingest:
+	@$(DEMO_COMPOSE) exec ingestion metadata ingest -c /demo/workflows/$(WORKFLOW).yaml
+
+# Turn TLS required on the demo IRIS (CA at demo/tls/out/ca.pem), or put it back. Run alone: see demo/tls/enable-tls.py.
+demo-tls demo-tls-off:
+	@[ -x demo/.venv/bin/python ] || { uv venv -q demo/.venv && uv pip install -q --python demo/.venv/bin/python -r fixtures/iris/requirements.txt; }
+	@demo/.venv/bin/python -c 'import cryptography' 2>/dev/null || uv pip install -q --python demo/.venv/bin/python cryptography
+	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(DEMO_PORT) demo/.venv/bin/python demo/tls/enable-tls.py $(if $(findstring off,$@),off,on)
+
+demo-down:
+	@$(DEMO_COMPOSE) down -v

@@ -43,7 +43,7 @@
     },
     "authType": {
       "title": "Auth Configuration Type",
-      "description": "Choose Auth Config Type.",
+      "description": "Authentication to the InterSystems IRIS superserver. Basic authentication (username and password) is the only option.",
       "mask": true,
       "oneOf": [
         {
@@ -64,7 +64,7 @@
     },
     "sslConfig": {
       "title": "SSL",
-      "description": "SSL Configuration details.",
+      "description": "TLS to the InterSystems IRIS superserver. A CA certificate makes the connector verify the server's chain and host name; add a client certificate and key for client authentication. Leave empty to connect without TLS.",
       "$ref": "../../../../security/ssl/verifySSLConfig.json#/definitions/sslConfig"
     },
     "connectionOptions": {

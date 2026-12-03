@@ -1,0 +1,66 @@
+# Demo stack for the IRIS connector (spec 008, research R8). Used with OpenMetadata's own quickstart compose file:
+#   docker compose -p iris-demo -f .om/docker/docker-compose-quickstart/docker-compose-postgres.yml -f demo/compose.override.yml up -d
+# (make demo-up). Nothing here is a real credential: the IRIS login, its password and the OpenMetadata defaults
+# are throwaway values for a local demo.
+#
+# ${IRIS_DEMO_ROOT} is the repository root, set by the make targets; compose would otherwise resolve relative
+# paths against the first file's folder, which is inside .om/.
+
+services:
+  postgresql:
+    container_name: iris-demo-postgresql
+    # The bind mount under .om/ is replaced by a named volume, so `make demo-down` removes the data.
+    volumes: !override
+      - iris-demo-pg:/var/lib/postgresql/data
+    # Host ports moved off the quickstart's 5432, 8585 and 8586 so the demo runs beside a developer stack.
+    ports: !override
+      - "15432:5432"
+
+  elasticsearch:
+    container_name: iris-demo-elasticsearch
+
+  execute-migrate-all:
+    container_name: iris-demo-execute-migrate-all
+    image: openmetadata-iris/openmetadata-server:2.1.1-iris
+
+  openmetadata-server:
+    container_name: iris-demo-openmetadata-server
+    image: openmetadata-iris/openmetadata-server:2.1.1-iris
+    ports: !override
+      - "18585:8585"
+      - "18586:8586"
+
+  ingestion:
+    container_name: iris-demo-ingestion
+    image: openmetadata-iris/openmetadata-ingestion:2.1.1-iris
+    volumes:
+      - ${IRIS_DEMO_ROOT}/demo:/demo:ro
+      # spec 007's committed dbt artifacts, for demo/workflows/dbt.yaml
+      - ${IRIS_DEMO_ROOT}/overlay/ingestion/tests/integration/iris/data/dbt:/demo-dbt:ro
+
+  iris:
+    container_name: iris-demo-iris
+    # The latest-em (2026.1) image the test matrix already uses, pinned by digest.
+    image: containers.intersystems.com/intersystems/iris-community@sha256:a4e22b1c61dfbfaf630714c5e01446092b4ce6454f2aa629061fbe506a85fcdd
+    command: --check-caps false
+    ports:
+      - "11972:1972"
+      - "15273:52773"
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD-SHELL", "iris qlist | cut -d'^' -f4 | grep -q '^running'"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+networks:
+  app_net:
+    # The quickstart pins 172.16.240.0/24, which a developer stack on the same Docker host already holds.
+    ipam: !override
+      driver: default
+      config:
+        - subnet: "172.16.241.0/24"
+
+volumes:
+  iris-demo-pg:
