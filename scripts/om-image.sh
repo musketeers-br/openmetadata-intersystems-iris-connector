@@ -36,7 +36,9 @@ docker run --rm \
 echo "om-image: building $SERVER_IMAGE ..."
 docker build -f .om/docker/development/Dockerfile -t "$SERVER_IMAGE" .om
 
-echo "om-image: building $INGESTION_IMAGE (iris extra) ..."
-docker build -f .om/ingestion/Dockerfile.ci --build-arg INGESTION_DEPENDENCY=iris -t "$INGESTION_IMAGE" .om
+# The dbt extra adds collate-dbt-artifacts-parser (and the cloud-storage readers of dbt artifacts) to the ingestion image,
+# so the dbt workflow of spec 007 runs in it (spec 008, research R9, R10).
+echo "om-image: building $INGESTION_IMAGE (iris and dbt extras) ..."
+docker build -f .om/ingestion/Dockerfile.ci --build-arg INGESTION_DEPENDENCY=iris,dbt -t "$INGESTION_IMAGE" .om
 
 echo "om-image: built $SERVER_IMAGE and $INGESTION_IMAGE"
