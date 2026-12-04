@@ -248,10 +248,20 @@ say "generating the Python models with OpenMetadata's generator ..."
 (cd "$ABS" && make generate ARGS=--python-only) >"$LOGS/generate.log" 2>&1; gen_rc=$?
 say "installing the connector's environment from the branch's uv.lock (the first run downloads it) ..."
 env_rc=1
-[ $gen_rc = 0 ] && (cd "$ABS/ingestion" && UV_PROJECT_ENVIRONMENT="$ENV_DIR" "$UV_BIN" sync --locked \
-  --python "$(command -v python3)" --group test --group typing --extra iris) >"$LOGS/environment.log" 2>&1 && env_rc=0
-ENV_NOTE="not run: $([ $gen_rc = 0 ] && echo "the environment install failed (log \`.om-branch/logs/environment.log\`)" \
-  || echo "the model generation failed (log \`.om-branch/logs/generate.log\`)")"
+# A second attempt rides over a registry blip, as OpenMetadata's CI does for its UI install.
+for attempt in 1 2; do
+  [ $gen_rc = 0 ] || break
+  (cd "$ABS/ingestion" && UV_PROJECT_ENVIRONMENT="$ENV_DIR" "$UV_BIN" sync --locked --python "$(command -v python3)" \
+    --group test --group typing --extra iris) >"$LOGS/environment.log" 2>&1 && { env_rc=0; break; }
+done
+# The first error line of a failed step, for the report, with the work directory and the home folder written as
+# `.` and `~` (the report holds relative paths only).
+first_error() { grep -m1 -iE 'error|failed' "$1" | sed "s#$ABS#.#g; s#$HOME#~#g" | cut -c1-200; }
+if [ $gen_rc != 0 ]; then
+  ENV_NOTE="not run: the model generation failed: \`$(first_error "$LOGS/generate.log")\` (log \`.om-branch/logs/generate.log\`)"
+else
+  ENV_NOTE="not run: the environment install failed twice: \`$(first_error "$LOGS/environment.log")\` (log \`.om-branch/logs/environment.log\`)"
+fi
 
 # Check 3, second half: the generated UI files are committed, and the Python models (generated, not tracked) match
 # the branch's schemas, by OpenMetadata's own freshness check.
@@ -318,7 +328,7 @@ REPORT="$ABS/om-branch-report.md"
   echo
   echo "| | |"
   echo "|---|---|"
-  echo "| Base | \`$BASE\` ($BASE_INPUT), committed $BASE_DATE |"
+  echo "| Base | \`$BASE\`$([ "$BASE_INPUT" = "$BASE" ] || echo " ($BASE_INPUT)"), committed $BASE_DATE |"
   echo "| This repository | \`$REPO_COMMIT\` |"
   echo "| Branch | \`$BRANCH\`, commit \`$COMMIT\` |"
   echo "| Tree | \`$TREE\` |"
