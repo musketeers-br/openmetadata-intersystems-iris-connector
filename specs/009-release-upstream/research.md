@@ -19,21 +19,25 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   has no branch to look at. Fallback: the user opens the pull request from a hand-made branch, using the same
   contract list as a checklist.
 - **Henrique's answer (T001, 2026-12-04)**. The contract works for me with the edits below; each needs agreement
-  before it goes into `contracts/om-branch.md`.
+  before it goes into `contracts/om-branch.md`. The facts were checked by building the command (T011) and running it
+  on `main` on 2026-12-04.
   - **Base**: agreed. OpenMetadata `main` at a commit the command records. The newest release tag is not a
     fallback for the pull request: it is `2.1.1-release`, our pin, and it has diverged from `main` (117 commits
     on the tag are not on `main`), so a branch on it does not apply to `main`. The tag stays useful to test the
     command itself, because the patches apply there by construction. Plan: the dry run on the `main` of
     2026-12-08, and a rebuild on the newest `main` on the day the pull request opens. Each report records its base.
-  - **Edits that do not apply to `main`**: two do not today (checked against `main` 456e505b on 2026-12-02):
-    `ingestion/uv.lock` and `DatabaseServicePureUtils.ts` (`main` added Informix where our edit adds IRIS). The
-    branch is never edited by hand (ADR-0014), so the contract needs two rules:
-    1. `ingestion/uv.lock` is never patched. The command regenerates it with `uv lock` (OpenMetadata's pinned uv
-       version, packages no newer than the base commit's date, so a second run gives the same file).
+  - **Edits that do not apply to `main`**: two do not (checked against `main` 456e505b on 2026-12-02 and e00b7ef
+    on 2026-12-04): `ingestion/uv.lock` and `DatabaseServicePureUtils.ts` (`main` added Informix where our edit adds
+    IRIS). The other seven patches apply as they are. The branch is never edited by hand (ADR-0014), so the contract
+    needs two rules:
+    1. `ingestion/uv.lock` is never patched. The command regenerates it with `uv lock` and OpenMetadata's pinned uv.
+       uv keeps every pin of the base's lock file and the two driver packages are pinned exactly, so the same base
+       gives the same file. A date cut-off (`--exclude-newer`) is not used: uv would write it into the lock file.
     2. Each patch applies with a three-way merge against the pinned version's file, so context that moved does not
        break it. An edit that still conflicts uses a reviewed copy rebased on `main`, kept in this repository as
        `patches-upstream/<same name>.patch`. It cannot live under `patches/`, because `make om-export` replaces
-       that folder. The copies are deleted when the pin moves past the base.
+       that folder. The copies are deleted when the pin moves past the base. The copy for
+       `DatabaseServicePureUtils.ts` exists (IRIS after Informix, in the file's alphabetical order).
     Exit code 2 then means: a conflict with no upstream copy, or an upstream copy that does not apply either.
   - **Contents table**: it misses the two profiler edits of spec 006 (ADR-0010):
     `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and
@@ -46,30 +50,61 @@ recommendation. Nothing here cites private correspondence or depends on an undec
     then `yarn parse-schema`) and fails on any difference, so the branch commits the full regeneration, made with
     those scripts and the Node version of the base's `.nvmrc`. Before our edits, the command regenerates on the
     untouched base. If that changes a committed file, our tools differ from CI's (or the base is stale), and the run
-    stops at check 3 (exit 4) with the list. The generated files carry the current year in their header, so a
-    rebuild in a new year changes them all.
-  - **Check 4 fails as the patch stands**: on `main` (and on 2.1.1), `setup.py` builds the `all`, `all-dev-env` and
+    stops at check 3 (exit 4) with the list. On 2026-12-04 the untouched `main` regenerated to its committed files
+    (Node 22.23.5; `main` installs the UI with Yarn 4.18.1, pinned in its root `.yarnrc.yml`). The generated files
+    carry the current year in their header, so a rebuild in a new year changes them all.
+  - **Check 4 and the broad extras**: on `main` (and on 2.1.1), `setup.py` builds the `all`, `all-dev-env` and
     `slim` extras from every plugin except a short list (`airflow`, `db2`, `great-expectations`, and `pymssql` or
     `sklearn` for two of them). So the driver of the `iris` extra also lands in those three extras, and in any
-    image built from them; our `uv.lock` patch shows it under `all` and `all-dev-env`. `docs/release/pr-description.md`
-    says the driver is only in the `iris` extra. Two ways out, a decision for the user: add `iris` to those lists, as
-    `db2` is (then OpenMetadata's unit-test environment, built from `all`, has no driver, and the connector's unit
-    tests must pass without it), or keep it and say in the description where it lands, for the maintainers to decide
-    (ADR-0003).
-  - **Inputs**: `overlay/` and `patches/` are read from the commit (`git archive HEAD`), not from the working tree.
-    An ignored `__pycache__` folder sits in `overlay/` today and would otherwise be copied.
+    image built from them. The two drivers under their vendors' own terms that ADR-0003 cites as precedent land
+    there today too: `hdbcli` and `teradatasql` are in `all`, `all-dev-env` and `slim`. Only Db2's `ibm-db` is kept
+    out, and Db2's connector wraps its driver import in `try/except ImportError`. OpenMetadata's `test`, `types` and
+    `test-classification` environments install `all`, so keeping `iris` out the same way would leave OpenMetadata's
+    CI without the driver, while our connector stops with the missing-extra message (ADR-0003).
+    **Decision (Henrique, 2026-12-04)**: keep it, as for `hdbcli` and `teradatasql`, and say in the pull request
+    description where it lands, for the maintainers to decide (ADR-0003). `make om-branch` checks this reading, and
+    its report lists the extras that install the driver next to those that install `hdbcli` and `teradatasql`. The
+    texts that say "only the `iris` extra" need new wording:
+    - contract check 4: "The driver enters only through the `iris` plugin entry of `ingestion/setup.py`, and no
+      core dependency changed. The report lists the extras that install it.";
+    - FR-008 in `spec.md`, the same phrase in `plan.md` (summary and constitution check) and R4 item 5: "only
+      through the optional `iris` plugin entry, never as a core dependency";
+    - item 5 of `docs/release/pre-open-checklist.md`: "the driver enters only through the optional `iris` plugin
+      entry";
+    - `docs/release/pr-description.md`: the driver and dialect enter only through the `iris` extra, are never
+      vendored and are not a core dependency; like `hdbcli` and `teradatasql`, they also land in `all`,
+      `all-dev-env` and `slim`, which `setup.py` builds from every plugin not on its exclusion lists, and the
+      maintainers say whether they want `iris` on those lists instead, as `db2` is.
+  - **Inputs**: `overlay/`, `patches/` and `patches-upstream/` are read from the commit (`git archive HEAD`), not
+    from the working tree. An ignored `__pycache__` folder sits in `overlay/` today and would otherwise be copied.
   - **Network**: not only for the base. `uv lock` needs the package index, the UI install needs the npm registry,
     and the format tools need their images and plugins on a first run.
   - **Exit codes**: agreed, with exit 2 as above and one more code: 1 for a missing tool or Docker not running,
-    with the tool named. On exit 2 the fetched base stays as a cache, and no branch or commit is left.
-  - **Checks**: agreed. They use OpenMetadata's own targets at the base, so a local run matches CI: `make
-    py_format_check` (the nox `lint` session), the unit tests with the `test-classification` profile, the UI's
-    `lint:base`, `pretty:base` and `license-header-check` on the touched files, and `spotless:check` in the Maven
-    image. I add OpenMetadata's static check (basedpyright, with its configuration and baseline) on the connector's
-    files: it gave 0 errors on 2026-12-02. A Java compile of the server stays out (disk and time). The branch
-    touches only the converter and its registration, and upstream's CI compiles them.
-  - **Disk**: the unit tests need a Python environment for the base, about 1 GB on top of the 3 GB. The 4 GB
-    threshold is enough on my machine. On a nearly full disk, raise `OM_BRANCH_MIN_FREE_GB`.
+    with the tool named. Exit 5 also covers uncommitted changes under `patches-upstream/`. On exit 2 the fetched
+    base stays as a cache, and no branch or commit is left.
+  - **Checks**: agreed, with OpenMetadata's own tools where they run on a developer machine: `make py_format_check`
+    (the nox `lint` session), `spotless:check` in the Maven image, the UI's `lint:base`, `pretty:base` and
+    `license-header-check` on the touched files, the UI generation on the untouched base, and `make generate` with
+    `scripts/check_generated_models.py --check` for the Python models. OpenMetadata's `make unit_ingestion` and
+    `make static-checks` install its `test-classification` and `types` profiles, whose `all` extra compiles native
+    drivers (`mysqlclient`, through `pydoris`, needs `pkg-config` and the MySQL headers) with the system libraries
+    of its CI runners, and takes several GB. So the connector's unit tests (OpenMetadata's pytest settings) and
+    basedpyright (its configuration and baseline, on the Python files the branch adds or changes) run in an
+    environment synced from the branch's `uv.lock` with the `test` and `typing` groups and the `iris` extra.
+    OpenMetadata's CI still runs the full profiles on the pull request. A Java compile of the server stays out
+    (disk and time): the branch touches only the converter and its registration, and upstream's CI compiles them.
+    The command installs OpenMetadata's pinned uv in the work directory (`OM_UV_EXECUTABLE`) and runs ANTLR through
+    this repository's Docker wrapper, as `make om-import` does, so the host needs neither `python3-venv` nor Java.
+    On 2026-12-04 basedpyright found 3 errors in `connection.py`, in `_append_tls_section` (spec 008's TLS code): the
+    untyped settings-file state makes the file path `str | None` where a `str` is needed. OpenMetadata's CI fails on
+    a new error. The fix types the state and narrows the path with a local variable, with no change in behaviour.
+    It is a separate change, outside T011, and the dry run needs it.
+  - **Disk**: measured on 2026-12-04, the work directory takes 3.4 GB: Git objects 0.3, UI `node_modules` 1.3, the
+    Python environment 1.1 (hard links into uv's cache, so stored once), OpenMetadata's tool environments 0.1. A
+    first run also pulls about 3 GB of Docker images (Node 1.6, Maven 0.8, a Java runtime for ANTLR 0.5) and fills
+    a 0.6 GB Maven volume, which Docker stores outside the checked filesystem on Docker Desktop. Proposal: a 5 GB
+    threshold. Under WSL, `df` sees the Linux virtual disk, not the Windows drive that holds it, so there the check
+    cannot see the host's free space.
   - **Report**: relative paths only, so it can be attached to the pre-open checklist without tripping the
     personal-path rule.
   - **Date**: the dry run is delivered by **2026-12-08**, one day before the plan's date.
