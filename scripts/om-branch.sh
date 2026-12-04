@@ -8,6 +8,9 @@
 # Exit codes: 0 built and checked; 1 a tool is missing; 2 an edit does not apply to the base; 3 the base cannot be
 # fetched or resolved; 4 a check failed (the branch is kept); 5 uncommitted changes in overlay/, patches/ or
 # patches-upstream/; 6 not enough free disk.
+#
+# It runs on bash 3.2, macOS's /bin/bash: no mapfile, no associative arrays, and an array that may be empty is
+# expanded as ${a[@]+"${a[@]}"}, because bash before 4.4 calls "${a[@]}" of an empty array unbound under set -u.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -31,12 +34,22 @@ die() { local code="$1"; shift; printf 'om-branch: %s\n' "$*" >&2; exit "$code";
 rel() { case "$1" in "$ROOT"/*) printf '%s' "${1#"$ROOT"/}" ;; "$ROOT") printf '.' ;; *) printf '%s' "$1" ;; esac; }
 gb() { awk -v kb="$1" 'BEGIN { printf "%.1f", kb / 1048576 }'; }
 size_kb() { du -sk "$1" 2>/dev/null | awk '{ print $1 }'; }
+# lines NAME: read standard input into the array NAME, one element per line (mapfile -t, which bash 3.2 lacks).
+lines() {
+  local _line
+  eval "$1=()"
+  while IFS= read -r _line || [ -n "$_line" ]; do eval "$1+=(\"\$_line\")"; done
+}
 
 # --- inputs ------------------------------------------------------------------------------------------------------
 for tool in git uv docker python3 curl tar awk; do
   command -v "$tool" >/dev/null 2>&1 || die 1 "a tool is missing: $tool"
 done
 docker info >/dev/null 2>&1 || die 1 "a tool is missing: docker is not running"
+# scripts/om_branch.py reads uv.lock with tomllib (Python 3.11), and the checks' environment is built on this python3.
+# macOS's own python3 is 3.9.
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null \
+  || die 1 "a tool is missing: python3 3.11 or newer (found $(python3 --version 2>&1))"
 [[ "$MIN_FREE_GB" =~ ^[0-9]+$ ]] || die 1 "OM_BRANCH_MIN_FREE_GB must be a whole number of GB, not '$MIN_FREE_GB'"
 AUTHOR_NAME="$(git config user.name || true)"
 AUTHOR_EMAIL="$(git config user.email || true)"
@@ -98,7 +111,7 @@ say "regenerating the UI files on the untouched base ($NODE_IMAGE) ..."
 GEN_BASE="PASS"
 if codegen codegen-base; then
   STALE="$(G status --porcelain -- "${GEN_DIRS[@]}")"
-  [ -z "$STALE" ] || GEN_BASE="FAIL: regenerating on the untouched base changes $(printf '%s\n' "$STALE" | wc -l) file(s); first ones:
+  [ -z "$STALE" ] || GEN_BASE="FAIL: regenerating on the untouched base changes $(printf '%s\n' "$STALE" | awk 'END { print NR }') file(s); first ones:
 $(printf '%s\n' "$STALE" | head -10)"
 else
   GEN_BASE="FAIL: the code generation failed on the base (log .om-branch/logs/codegen-base.log)"
@@ -111,7 +124,7 @@ trap 'rm -rf "$TMP"' EXIT
 SOURCES=(overlay patches scripts/om-export-always)
 git cat-file -e "$REPO_COMMIT:patches-upstream" 2>/dev/null && SOURCES+=(patches-upstream)
 git archive "$REPO_COMMIT" "${SOURCES[@]}" | tar -x -C "$TMP" || die 1 "cannot read overlay/ and patches/ from $REPO_COMMIT"
-mapfile -t ALWAYS < <(grep -vE '^[[:space:]]*(#|$)' "$TMP/scripts/om-export-always")
+lines ALWAYS < <(grep -vE '^[[:space:]]*(#|$)' "$TMP/scripts/om-export-always")
 
 fail_edit() {
   G checkout -q -f --detach "$BASE" && G branch -q -D "$BUILD" 2>/dev/null
@@ -124,7 +137,7 @@ EXPECTED="$ABS/.om-branch/expected-paths.txt"
 NOTES=()
 while IFS= read -r -d '' file; do
   path="${file#./}"
-  if printf '%s\n' "${ALWAYS[@]}" | grep -qxF "$path"; then
+  if printf '%s\n' ${ALWAYS[@]+"${ALWAYS[@]}"} | grep -qxF "$path"; then
     # A reference copy (scripts/om-export-always), never an edit of the upstream file.
     cmp -s "$TMP/overlay/$path" "$ABS/$path" && NOTES+=("\`$path\`: not copied (reference copy); same as the base's") \
       || NOTES+=("\`$path\`: not copied (reference copy); **differs from the base's**")
@@ -187,7 +200,7 @@ say "regenerating the UI files with the connector's schema ..."
 codegen codegen-branch || die 4 "check 3 (generated files) failed: the code generation failed with our edits; the work tree is left on $BUILD in $(rel "$ABS"); log .om-branch/logs/codegen-branch.log"
 
 # --- commit ------------------------------------------------------------------------------------------------------
-mapfile -t COMMIT_PATHS < "$EXPECTED"
+lines COMMIT_PATHS < "$EXPECTED"
 G add -A -- "${COMMIT_PATHS[@]}" "${GEN_DIRS[@]}" || die 4 "check 1 (contents) failed: cannot stage the branch's files"
 LEFT="$(G status --porcelain --untracked-files=all | grep -v '^[MADR] ' || true)"
 G -c user.name="$AUTHOR_NAME" -c user.email="$AUTHOR_EMAIL" commit -q -m "$MESSAGE" \
@@ -197,7 +210,9 @@ TREE="$(G rev-parse 'HEAD^{tree}')"
 say "commit ${COMMIT:0:12}, tree $TREE"
 
 # --- checks ------------------------------------------------------------------------------------------------------
-declare -A RESULT DETAIL
+# Indexed by check number (1 to 7).
+RESULT=()
+DETAIL=()
 record() { RESULT[$1]="$2"; DETAIL[$1]="$3"; }
 helper() { python3 "$ROOT/scripts/om_branch.py" "$@"; }
 
@@ -217,7 +232,7 @@ docker run --rm -v "$ABS:/om" -v om-iris-m2:/root/.m2 -w /om "$MAVEN_IMAGE" bash
   [ "${owner%:*}" = 0 ] || find /om -path /om/openmetadata-ui -prune -o ! -user "${owner%:*}" -exec chown -h "$owner" {} + 2>/dev/null
   exit $rc' >"$LOGS/java-format.log" 2>&1 || java_rc=1
 UI_FILES=()
-for target in "${PATCHED[@]}"; do
+for target in ${PATCHED[@]+"${PATCHED[@]}"}; do
   case "$target" in "$UI"/*.ts | "$UI"/*.tsx) UI_FILES+=("${target#"$UI"/}") ;; esac
 done
 docker run --rm -e HOST_IDS="$(id -u):$(id -g)" -v "$ABS:/om" -w "/om/$UI" "$NODE_IMAGE" bash -c '
@@ -226,7 +241,7 @@ docker run --rm -e HOST_IDS="$(id -u):$(id -g)" -v "$ABS:/om" -w "/om/$UI" "$NOD
   yarn pretty:base --check "$@" || rc=1
   yarn license-header-check || rc=1
   find . -path ./node_modules -prune -o -user 0 -exec chown -h "$HOST_IDS" {} + 2>/dev/null
-  exit $rc' ui-checks "${UI_FILES[@]}" >"$LOGS/ui-format.log" 2>&1 || ui_rc=1
+  exit $rc' ui-checks ${UI_FILES[@]+"${UI_FILES[@]}"} >"$LOGS/ui-format.log" 2>&1 || ui_rc=1
 status() { [ "$1" = 0 ] && echo PASS || echo FAIL; }
 record 2 "$([ $((py_rc + java_rc + ui_rc)) = 0 ] && echo PASS || echo FAIL)" \
   "- Python (\`make py_format_check\`): $(status $py_rc) (log \`.om-branch/logs/py-format.log\`)
@@ -298,7 +313,7 @@ fi
 record 6 "$(status $rc)" "- pytest with OpenMetadata's settings on \`tests/unit/topology/database/test_iris*.py\`, in $ENV_TEXT: $summary"
 
 say "check 7: basedpyright on the connector's sources ..."
-mapfile -t PY_SOURCES < <(G diff --name-only --diff-filter=AM "$BASE" HEAD -- 'ingestion/src/*.py' | sed 's#^ingestion/##')
+lines PY_SOURCES < <(G diff --name-only --diff-filter=AM "$BASE" HEAD -- 'ingestion/src/*.py' | sed 's#^ingestion/##')
 if [ ${#PY_SOURCES[@]} = 0 ]; then
   rc=0; summary="no Python source file added or changed"
 elif [ $env_rc = 0 ]; then
@@ -319,8 +334,8 @@ NAMES=([1]="Diff paths equal the contents table" [2]="Formats: Python, Java, UI"
   [7]="Static check (basedpyright) on the connector's sources")
 FAILED=()
 for id in 1 2 3 4 5 6 7; do [ "${RESULT[$id]}" = PASS ] || FAILED+=("$id"); done
-mapfile -t ADDED < <(G diff --no-renames --name-only --diff-filter=A "$BASE" HEAD)
-mapfile -t EDITED < <(G diff --no-renames --name-only --diff-filter=MD "$BASE" HEAD)
+lines ADDED < <(G diff --no-renames --name-only --diff-filter=A "$BASE" HEAD)
+lines EDITED < <(G diff --no-renames --name-only --diff-filter=MD "$BASE" HEAD)
 not_generated() { grep -vE "^$UI/(src/generated|src/jsons|public/jsons)/" || true; }
 REPORT="$ABS/om-branch-report.md"
 {
@@ -338,19 +353,19 @@ REPORT="$ABS/om-branch-report.md"
   echo
   echo "## Files"
   echo
-  echo "${#ADDED[@]} added, ${#EDITED[@]} edited or deleted, of which $(printf '%s\n' "${ADDED[@]}" "${EDITED[@]}" | grep -cE "^$UI/(src/generated|src/jsons|public/jsons)/") are generated UI files."
+  echo "${#ADDED[@]} added, ${#EDITED[@]} edited or deleted, of which $(printf '%s\n' ${ADDED[@]+"${ADDED[@]}"} ${EDITED[@]+"${EDITED[@]}"} | grep -cE "^$UI/(src/generated|src/jsons|public/jsons)/") are generated UI files."
   echo
   echo "Added (generated UI files left out):"
   echo
-  printf '%s\n' "${ADDED[@]}" | not_generated | sed 's/.*/- `&`/'
+  printf '%s\n' ${ADDED[@]+"${ADDED[@]}"} | not_generated | sed 's/.*/- `&`/'
   echo
   echo "Edited (generated UI files left out):"
   echo
-  printf '%s\n' "${EDITED[@]}" | not_generated | sed 's/.*/- `&`/'
+  printf '%s\n' ${EDITED[@]+"${EDITED[@]}"} | not_generated | sed 's/.*/- `&`/'
   echo
   echo "## Edits"
   echo
-  printf -- '- %s\n' "${APPLIED[@]}"
+  [ ${#APPLIED[@]} = 0 ] || printf -- '- %s\n' "${APPLIED[@]}"
   [ ${#NOTES[@]} = 0 ] || printf -- '- %s\n' "${NOTES[@]}"
   echo
   echo "## Checks"
