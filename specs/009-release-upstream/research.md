@@ -18,6 +18,64 @@ recommendation. Nothing here cites private correspondence or depends on an undec
 - **Risk**: the schedule. He confirms the date; if it slips past 2026-12-09 the review checkpoint (2026-12-11)
   has no branch to look at. Fallback: the user opens the pull request from a hand-made branch, using the same
   contract list as a checklist.
+- **Henrique's answer (T001, 2026-12-04)**. The contract works for me with the edits below; each needs agreement
+  before it goes into `contracts/om-branch.md`.
+  - **Base**: agreed. OpenMetadata `main` at a commit the command records. The newest release tag is not a
+    fallback for the pull request: it is `2.1.1-release`, our pin, and it has diverged from `main` (117 commits
+    on the tag are not on `main`), so a branch on it does not apply to `main`. The tag stays useful to test the
+    command itself, because the patches apply there by construction. Plan: the dry run on the `main` of
+    2026-12-08, and a rebuild on the newest `main` on the day the pull request opens. Each report records its base.
+  - **Edits that do not apply to `main`**: two do not today (checked against `main` 456e505b on 2026-12-02):
+    `ingestion/uv.lock` and `DatabaseServicePureUtils.ts` (`main` added Informix where our edit adds IRIS). The
+    branch is never edited by hand (ADR-0014), so the contract needs two rules:
+    1. `ingestion/uv.lock` is never patched. The command regenerates it with `uv lock` (OpenMetadata's pinned uv
+       version, packages no newer than the base commit's date, so a second run gives the same file).
+    2. Each patch applies with a three-way merge against the pinned version's file, so context that moved does not
+       break it. An edit that still conflicts uses a reviewed copy rebased on `main`, kept in this repository as
+       `patches-upstream/<same name>.patch`. It cannot live under `patches/`, because `make om-export` replaces
+       that folder. The copies are deleted when the pin moves past the base.
+    Exit code 2 then means: a conflict with no upstream copy, or an upstream copy that does not apply either.
+  - **Contents table**: it misses the two profiler edits of spec 006 (ADR-0010):
+    `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and
+    `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry). Without a row, check 1 fails
+    on the first run. Proposed row: "Profiler | the two edits under `ingestion/src/metadata/profiler/orm/`".
+  - **`ingestion/LICENSE`**: `overlay/ingestion/LICENSE` is a reference copy (`scripts/om-export-always`), the same
+    blob as upstream's on 2.1.1 and on `main` today (`4219eda`). The command never copies it. If upstream's text
+    ever differs, the report says so.
+  - **Generated UI files**: OpenMetadata's pull-request CI regenerates all of them (`json2ts-generate-all.sh -l true`,
+    then `yarn parse-schema`) and fails on any difference, so the branch commits the full regeneration, made with
+    those scripts and the Node version of the base's `.nvmrc`. Before our edits, the command regenerates on the
+    untouched base. If that changes a committed file, our tools differ from CI's (or the base is stale), and the run
+    stops at check 3 (exit 4) with the list. The generated files carry the current year in their header, so a
+    rebuild in a new year changes them all.
+  - **Check 4 fails as the patch stands**: on `main` (and on 2.1.1), `setup.py` builds the `all`, `all-dev-env` and
+    `slim` extras from every plugin except a short list (`airflow`, `db2`, `great-expectations`, and `pymssql` or
+    `sklearn` for two of them). So the driver of the `iris` extra also lands in those three extras, and in any
+    image built from them; our `uv.lock` patch shows it under `all` and `all-dev-env`. `docs/release/pr-description.md`
+    says the driver is only in the `iris` extra. Two ways out, a decision for the user: add `iris` to those lists, as
+    `db2` is (then OpenMetadata's unit-test environment, built from `all`, has no driver, and the connector's unit
+    tests must pass without it), or keep it and say in the description where it lands, for the maintainers to decide
+    (ADR-0003).
+  - **Inputs**: `overlay/` and `patches/` are read from the commit (`git archive HEAD`), not from the working tree.
+    An ignored `__pycache__` folder sits in `overlay/` today and would otherwise be copied.
+  - **Network**: not only for the base. `uv lock` needs the package index, the UI install needs the npm registry,
+    and the format tools need their images and plugins on a first run.
+  - **Exit codes**: agreed, with exit 2 as above and one more code: 1 for a missing tool or Docker not running,
+    with the tool named. On exit 2 the fetched base stays as a cache, and no branch or commit is left.
+  - **Checks**: agreed. They use OpenMetadata's own targets at the base, so a local run matches CI: `make
+    py_format_check` (the nox `lint` session), the unit tests with the `test-classification` profile, the UI's
+    `lint:base`, `pretty:base` and `license-header-check` on the touched files, and `spotless:check` in the Maven
+    image. I add OpenMetadata's static check (basedpyright, with its configuration and baseline) on the connector's
+    files: it gave 0 errors on 2026-12-02. A Java compile of the server stays out (disk and time). The branch
+    touches only the converter and its registration, and upstream's CI compiles them.
+  - **Disk**: the unit tests need a Python environment for the base, about 1 GB on top of the 3 GB. The 4 GB
+    threshold is enough on my machine. On a nearly full disk, raise `OM_BRANCH_MIN_FREE_GB`.
+  - **Report**: relative paths only, so it can be attached to the pre-open checklist without tripping the
+    personal-path rule.
+  - **Date**: the dry run is delivered by **2026-12-08**, one day before the plan's date.
+  - **T026**: the GAP-019 re-check is on **2026-12-10** (T027), against the base commit of the dry run. If the
+    branch is rebuilt on a newer `main` for the pull request, the read of the validators is repeated that day,
+    so the gap entry and the pull request name the same commit.
 
 ## R2. The public-text check
 
