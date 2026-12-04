@@ -224,9 +224,8 @@ reviewers may notice.
 - **FR-006**: The branch build MUST be deterministic: the same inputs give the same tree.
 - **FR-007**: When an edit no longer applies to the base, the build MUST stop, name the file and the patch, and
   leave no partial result.
-- **FR-008**: The driver and dialect MUST appear only as the optional `iris` extra in the packaging files and the
-  lock file of the produced branch, never as a core dependency, and the branch MUST NOT contain any driver
-  code.
+- **FR-008**: The driver and dialect MUST enter the produced branch only through the optional `iris` plugin entry,
+  never as a core dependency, and the branch MUST NOT contain any driver code.
 - **FR-009**: A pre-open checklist MUST exist, with an evidence link for each item: a test for each change,
   the screen recording of the UI, the licence headers, the optional-extra statement, the link to issue
   #21743, the gap link for each limitation named, and a green run of the project's own CI.

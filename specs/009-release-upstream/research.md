@@ -10,9 +10,10 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   checks the command runs on its own result. Internals are his.
 - **Rationale**: the spec's decision was that he owns the build; a contract lets him start on 2026-12-04 and lets
   us accept the result by checklist.
-- **Base**: **Open**. Recommendation: OpenMetadata's current `main` at a commit the command records, because the
-  upstream pull request must apply to main; the pinned 2.1.1 stays the development base. If main breaks an edit,
-  the command's exit code 2 names the file and patch, and the fallback is the newest release tag.
+- **Base**: **Decided 2026-12-04** (Henrique's answer below): OpenMetadata's current `main` at a commit the command
+  records, because the upstream pull request must apply to main; the pinned 2.1.1 stays the development base. If
+  main breaks an edit, exit code 2 names the file and patch, and the fix is a reviewed copy in `patches-upstream/`.
+  The newest release tag is no alternative for the pull request; it only tests the command.
 - **Alternatives**: building on 2.1.1 only (the pull request would not apply to main); specifying the internals
   (not ours to plan).
 - **Risk**: the schedule. He confirms the date; if it slips past 2026-12-09 the review checkpoint (2026-12-11)
@@ -193,7 +194,7 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   3. A test for each change: the connector's unit and integration tests, the schema, the test-connection
      definition, the server converter and the UI registration, each mapped to a test.
   4. UI evidence: the demo's screen recording (re-recorded if the UI changed).
-  5. Licences and headers: the licence check green; the driver only as the optional `iris` extra.
+  5. Licences and headers: the licence check green; the driver enters only through the optional `iris` plugin entry, never as a core dependency.
   6. Formatting and generated-file freshness green on the branch.
   7. The project's own CI matrix green on the commit the branch was built from.
   8. Issue #21743 linked; the Slack announcement posted (human).
