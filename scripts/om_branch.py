@@ -2,7 +2,8 @@
 """Checks that `make om-branch` runs on its own result (specs/009-release-upstream/contracts/om-branch.md).
 
     om_branch.py contents <work dir> <base> <expected paths file>   check 1: diff paths equal the contents table
-    om_branch.py driver <work dir> <base>                            check 4: the driver only in the iris extra
+    om_branch.py driver <work dir> <base>                            check 4: the driver enters only through the iris
+                                                                     plugin entry; no core dependency changed
     om_branch.py headers <work dir> <base>                           check 5: licence headers on added Python files
 
 Each prints a short result (first line PASS or FAIL) for the report and exits 0 when the check passes, 1 otherwise.
@@ -40,6 +41,9 @@ TABLE: list[tuple[str, list[str]]] = [
 ]
 GENERATED = re.compile(UI + r"(src/generated|src/jsons|public/jsons)/")
 DRIVER = ("intersystems-irispython", "sqlalchemy-intersystems-iris")
+# Drivers under their vendors' own terms that OpenMetadata already ships (ADR-0003 cites them as precedent); the
+# report says which extras install them, next to ours, for the pull request's description.
+PRECEDENTS = ("hdbcli", "teradatasql")
 HEADER = "Licensed under the Collate Community License"
 
 
@@ -86,21 +90,25 @@ def _packages(lock: dict) -> dict[str, set[str]]:
     return versions
 
 
-def _extras_with_driver(lock: dict) -> dict[str, list[str]]:
+def _extras_installing(lock: dict, wanted: tuple[str, ...]) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for package in lock.get("package", []):
         if package["name"] != "openmetadata-ingestion":
             continue
         for extra, deps in package.get("optional-dependencies", {}).items():
-            names = sorted({d["name"] for d in deps if d["name"] in DRIVER})
+            names = sorted({d["name"] for d in deps if d["name"] in wanted})
             if names:
                 found[extra] = names
     return found
 
 
+def _names(extras: dict[str, list[str]]) -> str:
+    return ", ".join(f"`{e}`" for e in sorted(extras)) or "none"
+
+
 def driver(work: str, base: str) -> bool:
     lines, problems = [], []
-    # setup.py: only added lines, and only inside the iris extra.
+    # setup.py: only added lines, and the driver named only inside the iris plugin entry.
     diff = git(work, "diff", "-U0", base, "HEAD", "--", "ingestion/setup.py")
     removed = [line for line in diff.splitlines() if line.startswith("-") and not line.startswith("---")]
     added = [line[1:].strip() for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
@@ -130,14 +138,14 @@ def driver(work: str, base: str) -> bool:
         problems.append(f"uv.lock: packages removed: {', '.join(removed_pkgs)}")
     if changed_pkgs:
         problems.append(f"uv.lock: versions changed: {', '.join(changed_pkgs)}")
-    extras = _extras_with_driver(new)
-    lines.append("- extras that install the driver: " + (", ".join(f"`{e}`" for e in sorted(extras)) or "none"))
-    others = sorted(e for e in extras if e != "iris")
-    if others:
-        problems.append(
-            "the driver is also installed by the extras " + ", ".join(f"`{e}`" for e in others)
-            + " (setup.py builds them from every plugin not on its exclusion lists)"
-        )
+    # Where the driver lands is reported, not judged: setup.py builds its broad extras (`all`, `all-dev-env`, `slim`)
+    # from every plugin not on its exclusion lists, and the maintainers decide (ADR-0003).
+    extras = _extras_installing(new, DRIVER)
+    if extras.get("iris") != sorted(DRIVER):
+        problems.append("the iris extra does not install " + " and ".join(f"`{n}`" for n in DRIVER))
+    lines.append("- extras that install the driver: " + _names(extras))
+    for name in PRECEDENTS:
+        lines.append(f"- for comparison, extras that install `{name}`: " + _names(_extras_installing(new, (name,))))
     ok = not problems
     print("\n".join(["PASS" if ok else "FAIL", *lines, *(f"- {p}" for p in problems)]))
     return ok

@@ -314,7 +314,7 @@ record 7 "$(status $rc)" "- basedpyright $("$ENV_DIR/bin/basedpyright" --version
 # --- branch and report -------------------------------------------------------------------------------------------
 G branch -q -f "$BRANCH" "$COMMIT" && G checkout -q "$BRANCH" && G branch -q -D "$BUILD"
 NAMES=([1]="Diff paths equal the contents table" [2]="Formats: Python, Java, UI"
-  [3]="Generated files are current" [4]="The driver only in the iris extra; no core dependency changed"
+  [3]="Generated files are current" [4]="The driver enters only through the iris plugin entry; no core dependency changed"
   [5]="Licence headers on added Python files" [6]="The connector's unit tests pass"
   [7]="Static check (basedpyright) on the connector's sources")
 FAILED=()
