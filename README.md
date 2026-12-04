@@ -121,9 +121,11 @@ make om-branch                                  # on the current OpenMetadata ma
 make om-branch OM_BASE=<tag or commit>          # on another base
 ```
 
-It needs `overlay/` and `patches/` committed, never touches `.om/`, and does not push. The inputs, the outputs and the
-exit codes are in [the contract](specs/009-release-upstream/contracts/om-branch.md); the routine for keeping the pull
-request alive is in [docs/release/maintenance.md](docs/release/maintenance.md).
+It needs `overlay/`, `patches/` and `patches-upstream/` committed, never touches `.om/`, and does not push. A patch
+that no longer applies to `main` gets a reviewed copy rebased on `main` in [`patches-upstream/`](patches-upstream/README.md),
+under the same name. The inputs, the outputs and the exit codes are in
+[the contract](specs/009-release-upstream/contracts/om-branch.md); the routine for keeping the pull request alive is in
+[docs/release/maintenance.md](docs/release/maintenance.md).
 
 Before exporting, format the touched modules inside `.om/` (`make py_format` in `.om/ingestion`,
 `mvn spotless:apply` and the UI formatters for Java and UI files).
