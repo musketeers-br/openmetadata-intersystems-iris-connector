@@ -82,3 +82,10 @@ demo-tls demo-tls-off:
 
 demo-down:
 	@$(DEMO_COMPOSE) down -v
+
+# --- 009: the upstream pull-request branch (specs/009-release-upstream/contracts/om-branch.md) ---
+# make om-branch [OM_BASE=<tag|branch|full commit>] [OM_BRANCH_DIR=.om-upstream] [OM_BRANCH_NAME=feature/iris-connector]
+# Builds and checks a local branch in OM_BRANCH_DIR from overlay/ and patches/; never pushes.
+.PHONY: om-branch
+om-branch:
+	@scripts/om-branch.sh

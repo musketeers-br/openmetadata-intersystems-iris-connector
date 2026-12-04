@@ -1,5 +1,7 @@
 # OpenMetadata working tree rebuilt by `make om-import` (ADR-0014)
 .om/
+# The upstream pull-request branch built by `make om-branch` (spec 009)
+.om-upstream/
 
 # Downloaded build helpers and export scratch space (scripts/)
 .cache/
