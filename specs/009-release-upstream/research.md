@@ -113,6 +113,13 @@ recommendation. Nothing here cites private correspondence or depends on an undec
     branch is rebuilt on a newer `main` for the pull request, the read of the validators is repeated that day,
     so the gap entry and the pull request name the same commit.
 
+- **Full run on the user's Mac (2026-12-09)**: `make om-branch` with bash 3.2.57 (macOS's own), base OpenMetadata
+  `main` at `bd23b28` (2026-12-09), exit 0 in 9 min 44 s, the 7 checks PASS. Produced commit `2db91af0796c`, tree
+  `ea127800da119515084641b1b1575a6f4d9db893`. Disk: 10 GiB free before, 6.9 GiB after (about 3.5 GB of work
+  directory, plus about 3 GB of Docker images the first time). This is the evidence for the contract's disk figure
+  and for the acceptance checklist; the two reports go to the pre-open checklist (T036) when the pull request that
+  adds them (`docs/release/om-branch/`) is merged. Item 2 of the checklist stays open until then.
+
 ## R2. The public-text check
 
 - **Decision**: one offline pytest file, `fixtures/iris/test_public_text.py`, scanning every tracked text file
@@ -335,4 +342,4 @@ project, so a failed build must not leave a half-built tree.
 
 Risks: the branch build slips (fallback in R1); main moves under the patches (exit code 2, rebuild); CI is not
 enabled for first-time contributors (description says so, our CI is the evidence); the second OpenMetadata tree
-uses about 3 GB of disk (Docker Footprint).
+uses about 3.5 GB of disk, plus about 3 GB of images the first time (Docker Footprint).

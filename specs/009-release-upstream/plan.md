@@ -135,7 +135,7 @@ Makefile                                    # `om-branch` target is Henrique's; 
 | Images used, existing | `node:22-bookworm` (UI codegen, lint) and the Maven image (spotless) are already on disk; `make om-branch` reuses them | 0 |
 | Containers | none kept | 0 |
 | Volumes | none created | 0 |
-| Disk outside Docker | **`make om-branch` needs a second OpenMetadata tree**: a shallow clone of the chosen base (about 1.2 GB) plus, for the UI codegen and lint, a Node dependency install (about 2 GB). The contract lets it reuse `.om/`'s `node_modules` when the lock files are equal, says to build in a directory outside `.om/` so `make om-import` is never disturbed, and **checks 4 GB of free space first (exit code 6)** | up to ~3.2 GB, deletable after the branch is pushed |
+| Disk outside Docker | **`make om-branch` needs a second OpenMetadata tree**: a shallow clone of the chosen base (about 1.2 GB) plus, for the UI codegen and lint, a Node dependency install and the generated files (the work directory measured about 3.5 GB). The contract lets it reuse `.om/`'s `node_modules` when the lock files are equal, says to build in a directory outside `.om/` so `make om-import` is never disturbed, and **checks 5 GB of free space first (exit code 6)** | about 3.5 GB of work directory (measured), plus about 3 GB of Docker images the first time; deletable after the branch is pushed. A full run measured 10 GiB free -> 6.9 GiB free |
 | Compose files | none | — |
 | `.dockerignore` | unchanged | — |
 | No-cache rebuilds | none | — |

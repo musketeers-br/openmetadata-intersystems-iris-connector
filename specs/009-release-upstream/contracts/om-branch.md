@@ -80,8 +80,10 @@ second run, and the report lists it. Timestamps and absolute paths are not writt
 ## Disk
 
 Build outside `.om/` in `OM_BRANCH_DIR`. A shallow clone of the base is enough. Reuse `.om/`'s `node_modules` only
-when the UI lock files are byte-equal; otherwise install once. **Free-space check**: the build needs about 3 GB
-(a shallow clone of about 1.2 GB plus a Node install of about 2 GB, less when `node_modules` is reused). Before
+when the UI lock files are byte-equal; otherwise install once. **Free-space check**: the work directory measured
+about 3.5 GB (a shallow clone of about 1.2 GB plus the Node install and the generated files, less when
+`node_modules` is reused), and the first run also pulls about 3 GB of Docker images. A full run on 2026-12-09 went
+from 10 GiB to 6.9 GiB free. The threshold is 5 GB, so a first run on a nearly full disk stops instead of failing late. Before
 fetching anything, the command checks the free space of the filesystem that holds `OM_BRANCH_DIR` and stops with
 exit code 6 below 5 GB (`OM_BRANCH_MIN_FREE_GB` changes the threshold), so a full disk never leaves a half-built
 tree. `make om-branch-clean` is not required; the
