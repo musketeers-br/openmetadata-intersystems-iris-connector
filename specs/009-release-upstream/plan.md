@@ -51,7 +51,7 @@ run on current main by 2026-12-09, so the review checkpoint has a branch to look
 **Constraints**:
 - no reference to private correspondence, no statement that depends on an undecided support channel;
 - no secrets, tokens, personal paths or AI attribution in any tracked file;
-- the branch contains no driver code and the driver only as the optional `iris` extra;
+- the branch contains no driver code and the driver entering only through the optional `iris` plugin entry, never as a core dependency;
 - every limitation named has a gap entry;
 - no new images, no uncached full rebuild.
 
@@ -65,7 +65,7 @@ Constitution v1.2.2.
 | Gate | Plan | Status |
 |---|---|---|
 | I. Framework First | The branch is built by the existing overlay workflow; no OpenMetadata file is patched for this spec | ✅ |
-| II. Official Driver Only | The branch carries the driver only as the optional `iris` extra and no driver code (FR-008, contract) | ✅ |
+| II. Official Driver Only | The driver enters the branch only through the optional `iris` plugin entry, never as a core dependency, and the branch carries no driver code (FR-008, contract) | ✅ |
 | III. IRIS Fidelity | Unchanged; docs keep stating Namespace → Database | ✅ |
 | IV. Least Privilege | The README and listing give the least-privilege grants already in the docs | ✅ |
 | V. Nothing Silent | The extended gap check makes every named limitation link an entry; hidden entries keep a written reason; GAP-006 gets a decision | ✅ |

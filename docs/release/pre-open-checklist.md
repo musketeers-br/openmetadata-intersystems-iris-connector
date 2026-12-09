@@ -12,7 +12,7 @@ Owners: **planner**, **implementer**, **Henrique** (Henrique Dias), **user**.
 | 2 | The branch is the checked output of `make om-branch`, based on a recorded OpenMetadata commit, with its report attached | Henrique | 2026-12-09 | | [ ] |
 | 3 | A test for each change (see the table below) | implementer | 2026-12-10 | [the table below](#item-3-each-change-and-its-test) | [ ] |
 | 4 | UI evidence: the demo's screen recording, re-recorded if the UI changed | user | 2026-12-11 | | [ ] |
-| 5 | Licences and headers: the licence check is green and the driver is only the optional `iris` extra | implementer | 2026-12-08 | [`test_licences.py`](../../fixtures/iris/test_licences.py) | [ ] |
+| 5 | Licences and headers: the licence check is green and the driver enters only through the optional `iris` plugin entry | implementer | 2026-12-08 | [`test_licences.py`](../../fixtures/iris/test_licences.py) | [ ] |
 | 6 | Formatting and generated files are fresh on the branch | Henrique | 2026-12-09 | | [ ] |
 | 7 | The project's own CI matrix is green on the commit the branch was built from | user | 2026-12-11 | | [ ] |
 | 8 | Issue #21743 is linked and the contributor announcement is posted | user | 2026-12-12 | | [ ] |

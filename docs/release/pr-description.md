@@ -32,8 +32,14 @@ source under `ingestion/.../database/iris/`, the profiler registry and median ho
 
 The connector uses InterSystems' official driver (`intersystems-irispython`) and SQLAlchemy dialect
 (`sqlalchemy-intersystems-iris`). Both are under InterSystems' own terms, which are not an open-source licence, so
-they are only in the `iris` extra (`pip install "openmetadata-ingestion[iris]"`) and are never vendored or part of the
-base package. Python files carry OpenMetadata's header.
+they enter only through the optional `iris` plugin entry of `ingestion/setup.py` (`pip install "openmetadata-ingestion[iris]"`).
+They are never vendored and are not a core dependency. Python files carry OpenMetadata's header.
+
+Like `hdbcli` and `teradatasql`, which are also under their vendors' own terms, the driver also lands in the `all`,
+`all-dev-env` and `slim` extras, because `setup.py` builds those from every plugin that is not on its exclusion
+lists. OpenMetadata's own test environments install `all`, so this keeps the connector's tests running in your CI.
+If you prefer `iris` on those lists, as `db2` is, say so and we will change it; the connector then stops with a
+message that names the missing extra.
 
 ### Supported versions
 
