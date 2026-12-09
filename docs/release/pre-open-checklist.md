@@ -9,11 +9,11 @@ Owners: **planner**, **implementer**, **Henrique** (Henrique Dias), **user**.
 | # | Item | Owner | Date | Evidence | Done |
 |---|---|---|---|---|---|
 | 1 | OpenMetadata's connector guide, review guide and `REVIEW.md` re-read at the base commit; the versions are recorded | implementer | 2026-12-05 | [research R10](../../specs/009-release-upstream/research.md): read at commit `49979d8` on 2026-12-03 | [ ] |
-| 2 | The branch is the checked output of `make om-branch`, based on a recorded OpenMetadata commit, with its report attached | Henrique | 2026-12-09 | | [ ] |
+| 2 | The branch is the checked output of `make om-branch`, based on a recorded OpenMetadata commit, with its report attached | Henrique | 2026-12-09 | [dry run and reports](om-branch/README.md): base `295c81d` (`main`, 2026-12-08), this repository at `4bcbc7d`, two runs with the tree `76b7bf4`, every check passed | [ ] |
 | 3 | A test for each change (see the table below) | implementer | 2026-12-10 | [the table below](#item-3-each-change-and-its-test) | [ ] |
 | 4 | UI evidence: the demo's screen recording, re-recorded if the UI changed | user | 2026-12-11 | | [ ] |
 | 5 | Licences and headers: the licence check is green and the driver enters only through the optional `iris` plugin entry | implementer | 2026-12-08 | [`test_licences.py`](../../fixtures/iris/test_licences.py) | [ ] |
-| 6 | Formatting and generated files are fresh on the branch | Henrique | 2026-12-09 | | [ ] |
+| 6 | Formatting and generated files are fresh on the branch | Henrique | 2026-12-09 | checks 2 and 3 of [both reports](om-branch/README.md): Python, Java and UI formats, and the UI files and Python models regenerated | [ ] |
 | 7 | The project's own CI matrix is green on the commit the branch was built from | user | 2026-12-11 | | [ ] |
 | 8 | Issue #21743 is linked and the contributor announcement is posted | user | 2026-12-12 | | [ ] |
 | 9 | Every gap named in the description has a gap link, and the regular-expression gap was re-checked on OpenMetadata's main | implementer | 2026-12-10 | [`test_docs_links.py`](../../fixtures/iris/test_docs_links.py); the re-check is in [GAP-019](../../GAP-REPORT.md#gap-019--no-regular-expression-predicate-in-iris-sql) once done | [ ] |

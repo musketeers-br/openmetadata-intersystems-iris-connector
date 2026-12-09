@@ -1,0 +1,28 @@
+# `make om-branch` dry run, 2026-12-09
+
+This is the dry run of `make om-branch` against its contract,
+[`om-branch.md`](../../../specs/009-release-upstream/contracts/om-branch.md). It was built from this repository's
+commit `4bcbc7d` on OpenMetadata `main` at `295c81d`, which was committed on 2026-12-08.
+
+- [Run 1](report-1.md) used the base `main`, which resolved to `295c81dc40c70778e3a439d7c9b8eba67a1876f6`.
+- [Run 2](report-2.md) used the same base, given as the full commit.
+
+Both runs exited 0, passed every check and produced the tree `76b7bf455d0ca33122b4d4888c7d64272accb77b`. Their
+commits differ only by date.
+
+The runs were on Linux (WSL2, Ubuntu 24.04, bash 5.2, Docker 29.10.1, Python 3.12). The script is written for bash
+3.2, the one macOS ships, but it was not run on bash 3.2 here.
+
+## Acceptance checklist
+
+| Item | Result |
+|---|---|
+| Run twice on the same inputs: equal tree id | Pass. Both runs produced `76b7bf455d0ca33122b4d4888c7d64272accb77b`. |
+| Diff paths equal the contents table | Pass. Check 1 passes in both reports. |
+| An edit made to fail, with no copy in `patches-upstream/`, gives exit 2 with the file and the patch | Pass. A local commit removed the `DatabaseServicePureUtils.ts` copy. The pinned patch then conflicts with `main`, and the run exits 2, naming the file and the patch. It leaves no build branch and no commit. |
+| A missing tool gives exit 1 and names the tool | Pass. Without `uv` on `PATH`, the run exits 1 with `a tool is missing: uv`. |
+| The base unreachable gives exit 3 | Pass. An unknown branch and an unreachable repository URL each give exit 3. |
+| The report lists the base, this repository's commit, the files and every check | Pass. Both reports list all four. |
+| No trailers or AI attribution in the commit message | Pass. The message is the single line `Add the InterSystems IRIS database connector`. |
+| `.om/` is untouched | Pass. Its commit and its status are the same before and after. |
+| With the threshold above the free space, exit 6 with the numbers and no download | Pass. The run exits 6 with the free and the required space. The base is not fetched. |
