@@ -11,7 +11,8 @@ Both runs exited 0, passed every check and produced the tree `76b7bf455d0ca33122
 commits differ only by date.
 
 The runs were on Linux (WSL2, Ubuntu 24.04, bash 5.2, Docker 29.10.1, Python 3.12). The script is written for bash
-3.2, the one macOS ships, but it was not run on bash 3.2 here.
+3.2, the one macOS ships, but it was not run on bash 3.2 here. Pull request #35 records a complete run on macOS's
+bash 3.2.57 from the same commit `4bcbc7d`, on OpenMetadata `main` at `bd23b28`: exit 0, every check passed.
 
 ## Acceptance checklist
 
