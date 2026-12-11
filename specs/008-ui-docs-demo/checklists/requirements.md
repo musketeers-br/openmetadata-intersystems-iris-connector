@@ -62,7 +62,7 @@ Run on `008-ui-docs-demo` at `46406b3` plus the uncommitted work, images from `m
 | SC | State | Reason |
 |---|---|---|
 | SC-001 | ticked | `test_help_panel.py` passes |
-| SC-004 | ticked | `docs-check` and `test_docs_links.py` pass. The GAP-006 entry in the hidden list needs a reviewer's sign-off |
+| SC-004 | ticked | `docs-check` and `test_docs_links.py` pass. The GAP-006 entry was decided on 2026-12-03 (T024/T025): it is shown to users as a line in `docs/connector/iris/index.md`, no longer hidden |
 | SC-002 | open | The manual TLS run (T020, Q3) belongs to `cli_implementadora`. Automated `test_tls.py` passes against a real IRIS |
 | SC-005 | open | Same run (log grep). The unit test for no secret in logs passes |
 | SC-003 | open | Needs the timed dry run by a person (T022) and `demo/README.md` (T021) |
