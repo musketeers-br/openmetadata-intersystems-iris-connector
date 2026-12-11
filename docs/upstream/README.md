@@ -281,7 +281,8 @@ Opened after the connector's OpenMetadata pull request is open, so the issue can
 - **Expected behavior:** when the database cannot evaluate the regular expression, the test ends as
   `Aborted` with the reason. Alternatively, fall back to `LIKE` only when the expression has no regex
   metacharacters.
-- **OpenMetadata version:** 2.1.1; the same code is on `main` (2026-11-28).
+- **OpenMetadata version:** 2.1.1; the same code is on `main` at `295c81dc40c70778e3a439d7c9b8eba67a1876f6`, re-read on 2026-12-11 (both validators
+  still catch the error and fall back to `LIKE`). If the pull request is built on a newer `main`, read the two files again that day.
 - **Additional context:** the IRIS connector aborts these tests in its own test-suite interface. A generic
   fix would help every connector whose database lacks `REGEXP`. Link the connector's pull request here.
 

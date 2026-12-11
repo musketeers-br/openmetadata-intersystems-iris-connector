@@ -120,6 +120,26 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   and for the acceptance checklist; the two reports go to the pre-open checklist (T036) when the pull request that
   adds them (`docs/release/om-branch/`) is merged. Item 2 of the checklist stays open until then.
 
+- **Review of the dry-run reports (T012, 2026-12-11)**: `docs/release/om-branch/` (README, `report-1.md`,
+  `report-2.md`), merged in #36. Base `main` at `295c81dc40c70778e3a439d7c9b8eba67a1876f6` (committed
+  2026-12-08), this repository at `4bcbc7d`. **Accepted, nothing sent back.**
+  - Both runs exited 0 with the same tree `76b7bf455d0ca33122b4d4888c7d64272accb77b`; the commits differ only by
+    date (`d335473a217e` and `e4345fc93e79`). The acceptance checklist in the README is all Pass (equal trees,
+    exit 2 / 1 / 3 / 6 cases, `.om/` untouched).
+  - Check 1 (diff paths equal the contents table): PASS in both, 10 + 34 + 2 + 1 + 2 + 2 + 5 + 20 + 1 + 2 files
+    by group, 52 added and 27 edited or deleted.
+  - All 7 checks PASS: formats, generated files, the driver only in the `iris` plugin entry (the `all`,
+    `all-dev-env`, `iris` and `slim` extras, as `hdbcli` and `teradatasql` are), licence headers on 41 Python files,
+    236 unit tests, basedpyright with 0 errors.
+  - The commit message is one line, `Add the InterSystems IRIS database connector`: no trailers, no attribution.
+  - Two edits do not apply as they are on this base: `ingestion__uv.lock.patch` (regenerated with `uv lock`) and
+    `DatabaseServicePureUtils.ts` (the reviewed copy in `patches-upstream/`). Both are as the contract says.
+  - Linux (WSL2, bash 5.2) only; the bash 3.2.57 run on macOS is the one recorded above (base `bd23b28`).
+  - **Gap found, not a failure**: the 34 test files include no test for the Java `IrisConnectionClassConverter`.
+    Item 3 of the pre-open checklist stays "to map: no test found" for T036.
+  - **Base commit for the gap re-check and the pull request text: `295c81d`** (the macOS run used `bd23b28`; the
+    pull request is rebuilt on the newest `main` the day it opens).
+
 ## R2. The public-text check
 
 - **Decision**: one offline pytest file, `fixtures/iris/test_public_text.py`, scanning every tracked text file
@@ -243,6 +263,11 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   and read OpenMetadata main's regex test validators to see whether the fallback to `LIKE` on an error still
   exists. Record the commit and the date in GAP-019 and in the upstream inventory's section D. Henrique
   confirms the date; the step is a task with that dependency.
+- **GAP-019 re-check done (T027, 2026-12-11)**: base `295c81dc40c70778e3a439d7c9b8eba67a1876f6`, read by a sparse,
+  blob-less fetch of the two validators. Both `sqlalchemy/columnValuesToMatchRegex.py` and
+  `columnValuesToNotMatchRegex.py` still catch `CompileError` and `SQLAlchemyError` and fall back to `LIKE`. The
+  reproduction on `latest-em` (2026.1, Build 234U) still gives `SQLCODE -14` (`REGEXP`) and `-359` (`REGEXP_LIKE`).
+  Recorded in GAP-019 and in `docs/upstream/README.md` D1.
 - **Reproduction currency (FR-015)**: the gap entries are rerun with `docs/upstream/gap_repros.py` on the tracks
   in use before the checkpoint; entries that cannot be rerun already say why.
 

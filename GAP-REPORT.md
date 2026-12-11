@@ -12,7 +12,9 @@ one names its login: `omd_reader` has `SELECT` only, `omd_reader_dict` adds the 
 
 `IRIS tracks` were checked on 2026-11-25: `latest-em` was 2026.1 (Build 234U); `latest-cd` and
 `latest-preview` were the same image, 2026.3 (Build 212U). The matrix in spec 001 reruns the fixture
-checks on every pull request; the reproductions are rerun by hand when a tag moves.
+checks on every pull request; the reproductions are rerun by hand when a tag moves. The reproductions were rerun
+on 2026-12-11 on `latest-em` (2026.1, Build 234U) with `docs/upstream/gap_repros.py`; every entry behaved as
+written. `latest-cd` and `latest-preview` were not pulled for that run, so their lines keep the 2026-11-25 check.
 
 `Upstream` is an issue link, "not raised yet", or "not applicable" for a limitation the connector
 handles itself with nothing to report. An issue is opened only after both developers agree.
@@ -504,6 +506,10 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -14` for `REGEXP` and `SQLCODE -359` for `REGEXP_LIKE`. `%MATCHES` (glob) and `%PATTERN`
   (ObjectScript patterns) are not regular expressions. OpenMetadata catches the error and falls back to `LIKE` with
   the regex text as the pattern, so its regex tests give wrong verdicts without any error (SPIKE-04).
+  Re-checked on 2026-12-11: the reproduction above still gives `SQLCODE -14` and `-359` on `latest-em`. On OpenMetadata
+  `main` at `295c81dc40c70778e3a439d7c9b8eba67a1876f6` (committed 2026-12-08), `columnValuesToMatchRegex.py` and
+  `columnValuesToNotMatchRegex.py` in `ingestion/src/metadata/data_quality/validations/column/sqlalchemy/` still catch
+  `CompileError` and `SQLAlchemyError`, log "Falling back to `LIKE`" and run the `LIKE` count, so the gap stands.
 - **Connector behavior:** the IRIS test-suite interface aborts "values to match regex" and "values to not match
   regex" with the reason, and gives one warning per test type per run (spec 006 FR-012a).
 - **User workaround:** none.
