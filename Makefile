@@ -69,10 +69,11 @@ demo-seed:
 	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(DEMO_PORT) demo/.venv/bin/python fixtures/iris/seed.py
 
 # make demo-ingest WORKFLOW=metadata|profiler|dbt: runs demo/workflows/<name>.yaml in the ingestion container.
+# The profiler runs with `metadata profile`; metadata and dbt run with `metadata ingest`.
 # The workflow files read the token from OM_JWT, which `exec -e` passes on from your shell (demo/README.md, step 5).
 demo-ingest:
 	@[ -n "$$OM_JWT" ] || { echo "OM_JWT is not set: export the ingestion-bot token first (demo/README.md, step 5)" >&2; exit 1; }
-	@$(DEMO_COMPOSE) exec -e OM_JWT ingestion metadata ingest -c /demo/workflows/$(WORKFLOW).yaml
+	@$(DEMO_COMPOSE) exec -e OM_JWT ingestion metadata $(if $(filter profiler,$(WORKFLOW)),profile,ingest) -c /demo/workflows/$(WORKFLOW).yaml
 
 # Turn TLS required on the demo IRIS (CA at demo/tls/out/ca.pem), or put it back. Run alone: see demo/tls/enable-tls.py.
 demo-tls demo-tls-off:

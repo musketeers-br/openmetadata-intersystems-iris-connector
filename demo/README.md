@@ -218,7 +218,7 @@ Expected: each lists nothing but its header. The token lived only in your shell:
 | Image | Size |
 |---|---|
 | `openmetadata-iris/openmetadata-ingestion:2.1.1-iris` | 5.6 GB |
-| `containers.intersystems.com/intersystems/iris-community@sha256:a4e22b1c61df…` (`latest-em`) | 3.9 GB |
+| `containers.intersystems.com/intersystems/iris-community:2026.1` | 3.9 GB |
 | `docker.elastic.co/elasticsearch/elasticsearch:9.3.0` | 1.6 GB |
 | `openmetadata-iris/openmetadata-server:2.1.1-iris` | 1.1 GB |
 | `docker.getcollate.io/openmetadata/postgresql:2.1.1` | 0.7 GB |
