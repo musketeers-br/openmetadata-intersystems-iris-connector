@@ -144,7 +144,7 @@ The TLS CI job is optional (**[CUT]**). A T-probe comes first (plan, build order
   - image overrides for `execute-migrate-all`, `openmetadata-server` and `ingestion` to the `-iris` tags;
   - every `container_name` set to `iris-demo-*`;
   - Postgres data on the named volume `iris-demo-pg`;
-  - a service `iris` (IRIS Community pinned by digest `sha256:a4e22b1c61df…`, ports `11972:1972` and `15273:52773`, healthcheck on `iris qlist`);
+  - a service `iris` (IRIS Community pinned by the version tag `containers.intersystems.com/intersystems/iris-community:2026.1`, ports `11972:1972` and `15273:52773`, healthcheck on `iris qlist`);
   - `${IRIS_DEMO_ROOT}/demo` and spec 007's `data/dbt/` mounted read-only into `ingestion`.
 
   Add `demo-up` and `demo-down` to the `Makefile` (contract "Make targets", project `iris-demo`). Accept: `make demo-up` brings every service to healthy, with the developer stack stopped. `make demo-down` then leaves no container, network or volume named `iris-demo*`, and no other container or volume changed (`docker ps -a` and `docker volume ls` before and after)

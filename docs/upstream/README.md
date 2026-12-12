@@ -1,11 +1,11 @@
 # Upstream report drafts
 
-Drafts of the reports for the [Gap Report](../../GAP-REPORT.md) entries that belong to someone else: IRIS,
-the official dialect, OpenMetadata and dbt-iris. This is part of spec 009's upstream inventory.
+An optional inventory of reports that could be made for the [Gap Report](../../GAP-REPORT.md) entries that
+belong to someone else: IRIS, the official dialect, OpenMetadata and dbt-iris. This is part of spec 009's
+upstream inventory. Nothing is planned.
 
-**Nothing here has been sent.** A report goes out only after both developers agree. Nothing goes to
-InterSystems until the channel is chosen (see [Status](#status)). After a report is sent, its link replaces
-"not raised yet" in `GAP-REPORT.md`.
+**Nothing here has been sent.** A report goes out only if the maintainers of this repository decide to send
+it. If one is sent, its link replaces "not raised yet" in `GAP-REPORT.md`.
 
 The reproductions do not use the connector's fixtures. Each one creates what it needs and drops it.
 [`gap_repros.py`](gap_repros.py) runs them all. They were run on IRIS Community 2026.1 (Build 234U) and
@@ -16,9 +16,9 @@ GAP-020 was run again on 2026-11-30.
 
 | Report | Entries | Channel | When |
 |---|---|---|---|
-| [A. Official dialect](#a-official-dialect) | 004, 005, 007 first; then 010, 006, 008 | InterSystems: to be decided | once the channel is chosen |
-| [B. IRIS SQL engine and catalog](#b-iris-sql-engine-and-catalog) | 018, 020 first; then 013, 016, 001, 009 | InterSystems: to be decided | once the channel is chosen |
-| [C. Feature request](#c-feature-request-random-percentile-and-regular-expression-functions) | 014, 015, 019 | InterSystems: to be decided | once the channel is chosen |
+| [A. Official dialect](#a-official-dialect) | 004, 005, 007 first; then 010, 006, 008 | the user decides | the user decides |
+| [B. IRIS SQL engine and catalog](#b-iris-sql-engine-and-catalog) | 018, 020 first; then 013, 016, 001, 009 | the user decides | the user decides |
+| [C. Feature request](#c-feature-request-random-percentile-and-regular-expression-functions) | 014, 015, 019 | the user decides | the user decides |
 | [D. OpenMetadata](#d-openmetadata) | 019 (OpenMetadata side) | GitHub issue, `bug_report.yml` | after the connector's OpenMetadata pull request is open, so the issue can cite it |
 | [E. dbt-iris](#e-dbt-iris) | 021, 022 | GitHub issues on `caretdev/dbt-iris` | separate batch, after spec 007 merges |
 
@@ -28,9 +28,7 @@ at the top of their report because they give wrong data or block a least-privile
 ### Channels
 
 - **IRIS and the official dialect.** The dialect and the driver have no public repository. Their licence is
-  "InterSystems External Repository", and the package metadata gives `support@intersystems.com` as the
-  contact. Reports A–C go through InterSystems support (WRC, which needs a support contract) or as a
-  Developer Community post. The maintainers choose which, and from which account.
+  "InterSystems External Repository". Reports A–C have no channel yet.
 - **OpenMetadata.** A public GitHub tracker.
 - **dbt-iris.** The PyPI package 1.9.2 points to `github.com/caretdev/dbt-iris`. Issues are enabled
   (checked 2026-11-30). A maintainer answered issue #6 the same day (February 2025), but #7 (November 2025)
@@ -283,7 +281,8 @@ Opened after the connector's OpenMetadata pull request is open, so the issue can
 - **Expected behavior:** when the database cannot evaluate the regular expression, the test ends as
   `Aborted` with the reason. Alternatively, fall back to `LIKE` only when the expression has no regex
   metacharacters.
-- **OpenMetadata version:** 2.1.1; the same code is on `main` (2026-11-28).
+- **OpenMetadata version:** 2.1.1; the same code is on `main` at `295c81dc40c70778e3a439d7c9b8eba67a1876f6`, re-read on 2026-12-11 (both validators
+  still catch the error and fall back to `LIKE`). If the pull request is built on a newer `main`, read the two files again that day.
 - **Additional context:** the IRIS connector aborts these tests in its own test-suite interface. A generic
   fix would help every connector whose database lacks `REGEXP`. Link the connector's pull request here.
 

@@ -12,7 +12,10 @@ one names its login: `omd_reader` has `SELECT` only, `omd_reader_dict` adds the 
 
 `IRIS tracks` were checked on 2026-11-25: `latest-em` was 2026.1 (Build 234U); `latest-cd` and
 `latest-preview` were the same image, 2026.3 (Build 212U). The matrix in spec 001 reruns the fixture
-checks on every pull request; the reproductions are rerun by hand when a tag moves.
+checks on every pull request; the reproductions are rerun by hand when a tag moves. The reproductions were rerun
+on 2026-12-11 on all three tracks with `docs/upstream/gap_repros.py`; every entry behaved as written, and the
+entries' track lines are unchanged. `latest-em` was still 2026.1 (Build 234U), `latest-cd` still 2026.3
+(Build 212U), and `latest-preview` had moved to 2027.1.0L (Build 152U), so it is no longer the image of `latest-cd`.
 
 `Upstream` is an issue link, "not raised yet", or "not applicable" for a limitation the connector
 handles itself with nothing to report. An issue is opened only after both developers agree.
@@ -504,6 +507,10 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -14` for `REGEXP` and `SQLCODE -359` for `REGEXP_LIKE`. `%MATCHES` (glob) and `%PATTERN`
   (ObjectScript patterns) are not regular expressions. OpenMetadata catches the error and falls back to `LIKE` with
   the regex text as the pattern, so its regex tests give wrong verdicts without any error (SPIKE-04).
+  Re-checked on 2026-12-11: the reproduction above still gives `SQLCODE -14` and `-359` on `latest-em`. On OpenMetadata
+  `main` at `295c81dc40c70778e3a439d7c9b8eba67a1876f6` (committed 2026-12-08), `columnValuesToMatchRegex.py` and
+  `columnValuesToNotMatchRegex.py` in `ingestion/src/metadata/data_quality/validations/column/sqlalchemy/` still catch
+  `CompileError` and `SQLAlchemyError`, log "Falling back to `LIKE`" and run the `LIKE` count, so the gap stands.
 - **Connector behavior:** the IRIS test-suite interface aborts "values to match regex" and "values to not match
   regex" with the reason, and gives one warning per test type per run (spec 006 FR-012a).
 - **User workaround:** none.
@@ -531,7 +538,7 @@ handles itself with nothing to report. An issue is opened only after both develo
   ```
 
 - **Expected:** a bound parameter takes the type of the other `COALESCE` arguments, as on 2026.1.
-- **Actual:** `SQLCODE -378` "Datatype mismatch, explicit CAST is required" on 2026.3 (Build 212U). OpenMetadata's
+- **Actual:** `SQLCODE -378` "Datatype mismatch, explicit CAST is required" on 2026.3 (Build 212U), and the same on the 2027.1.0L preview (Build 152U) on 2026-12-11. OpenMetadata's
   null count is `coalesce(SUM(…), 0)` with the 0 bound, and the profiler runs a column's static metrics in one query,
   so every static metric of every column failed on 2026.3. The between-bounds checker of the data-quality tests has
   the same form.

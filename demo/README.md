@@ -102,12 +102,15 @@ which is faster to repeat.
 The workflow files authenticate as OpenMetadata's `ingestion-bot`. Its token is created by your own demo server:
 
 1. In the UI, go to **Settings → Bots** and open **ingestion-bot**.
-2. Copy the **token** (use the copy button; do not paste it anywhere except the next step).
+2. Copy the **token** (use the copy button).
+3. Export it in the shell you run `make` from, without writing it in any file:
 
-Open `demo/workflows/metadata.yaml`, `profiler.yaml` and `dbt.yaml`, and replace `<ingestion-bot token>` in each
-with that token. The token is valid only for this demo server and is gone with it at teardown.
+   ```bash
+   read -rs OM_JWT && export OM_JWT
+   ```
 
-> **Do not commit the token.** After the demo, restore the files: `git restore demo/workflows`.
+   Paste the token and press Enter. The workflow files read `${OM_JWT}`, and `make demo-ingest` passes the variable
+   to the ingestion container. The token is valid only for this demo server and is gone with it at teardown.
 
 ### 6. Ingest the metadata
 
@@ -206,7 +209,7 @@ docker volume ls --filter name=iris-demo
 docker network ls --filter name=iris-demo
 ```
 
-Expected: each lists nothing but its header. Then restore the workflow files (`git restore demo/workflows`).
+Expected: each lists nothing but its header. The token lived only in your shell: close it or run `unset OM_JWT`.
 
 ### What stays on disk
 
@@ -215,7 +218,7 @@ Expected: each lists nothing but its header. Then restore the workflow files (`g
 | Image | Size |
 |---|---|
 | `openmetadata-iris/openmetadata-ingestion:2.1.1-iris` | 5.6 GB |
-| `containers.intersystems.com/intersystems/iris-community@sha256:a4e22b1c61df…` (`latest-em`) | 3.9 GB |
+| `containers.intersystems.com/intersystems/iris-community:2026.1` | 3.9 GB |
 | `docker.elastic.co/elasticsearch/elasticsearch:9.3.0` | 1.6 GB |
 | `openmetadata-iris/openmetadata-server:2.1.1-iris` | 1.1 GB |
 | `docker.getcollate.io/openmetadata/postgresql:2.1.1` | 0.7 GB |
@@ -230,5 +233,5 @@ images you no longer need with `docker image rm <image>`; nothing here runs `doc
   container healthy (`docker ps`). If you ran `make demo-tls` and did not paste the CA, the timeout is the
   expected TLS refusal: paste the CA, or run `make demo-tls-off`.
 - **`make demo-seed` cannot connect**: IRIS is not ready yet; wait for the container to be `healthy` and retry.
-- **A workflow answers 401**: the token in the YAML is missing or from another server (for example, a developer
-  stack on port 8585). Copy it again from `http://localhost:18585`.
+- **A workflow answers 401**: `OM_JWT` is empty or holds a token from another server (for example, a developer
+  stack on port 8585). Copy it again from `http://localhost:18585` and export it again.
