@@ -39,8 +39,12 @@ until [[ "$(docker exec "$NAME" iris qlist 2>/dev/null | cut -d'^' -f4)" == runn
   sleep 2
 done
 
-docker exec "$NAME" iris session IRIS -U %SYS '##class(Security.Users).UnExpireUserPasswords("*")' >/dev/null ||
-  fail 1 "unexpiring the default passwords failed"
+# `iris qlist` can say "running" a moment before `iris session` accepts commands, so retry for a short while.
+unexpire_deadline=$((SECONDS + 60))
+until docker exec "$NAME" iris session IRIS -U %SYS '##class(Security.Users).UnExpireUserPasswords("*")' >/dev/null 2>&1; do
+  ((SECONDS < unexpire_deadline)) || fail 1 "unexpiring the default passwords failed"
+  sleep 3
+done
 
 probe() {
   "$PYTHON" - "$PORT" <<'PY'

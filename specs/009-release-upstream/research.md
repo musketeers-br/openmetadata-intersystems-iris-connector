@@ -268,6 +268,14 @@ recommendation. Nothing here cites private correspondence or depends on an undec
   `columnValuesToNotMatchRegex.py` still catch `CompileError` and `SQLAlchemyError` and fall back to `LIKE`. The
   reproduction on `latest-em` (2026.1, Build 234U) still gives `SQLCODE -14` (`REGEXP`) and `-359` (`REGEXP_LIKE`).
   Recorded in GAP-019 and in `docs/upstream/README.md` D1.
+- **Reproduction rerun done (T028, 2026-12-11)**: `docs/upstream/gap_repros.py` and the GAP-019 reproduction on
+  `latest-em` (2026.1, Build 234U), `latest-cd` (2026.3, Build 212U) and `latest-preview` (2027.1.0L, Build 152U),
+  one container at a time. Every entry behaved as written: GAP-020 does not reproduce on 2026.1 and reproduces
+  (`SQLCODE -378`) on the other two. `latest-preview` is no longer the image of `latest-cd`; the paragraph in
+  GAP-REPORT says so.
+- **Recording check done (T037, 2026-12-11)**: no recording exists yet (spec 008 T023). The UI registration is
+  unchanged since `23fba07`, and the `patches-upstream/` copy carries the same changes as `patches/`, so a
+  recording of the current demo is valid evidence for checklist item 4, which stays open with the user.
 - **Reproduction currency (FR-015)**: the gap entries are rerun with `docs/upstream/gap_repros.py` on the tracks
   in use before the checkpoint; entries that cannot be rerun already say why.
 
