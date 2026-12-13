@@ -25,7 +25,7 @@ type table and limitation links are checked, and a demo on images built from thi
   - Every limitation links a gap entry, checked both ways by an offline test with a reviewed allow-list
     (R6, R7).
 - **Demo**: `make demo-up` layers `demo/compose.override.yml` over OpenMetadata's 2.1.1 quickstart compose.
-  It uses the overlay images, an IRIS Community service pinned by digest, `iris-demo-*` names and named
+  It uses the overlay images, an IRIS Community service pinned by version tag, `iris-demo-*` names and named
   volumes.
   - There are seed, TLS and teardown targets, three workflow files run in the ingestion container, and a
     README with numbered steps.
@@ -131,7 +131,7 @@ README.md                                                     # link to docs and
 
 | Item | Change | Size |
 |---|---|---|
-| Images, new | **none**. IRIS Community is pinned by digest to the image the matrix already has (`sha256:a4e22b1c61df…`). Postgres and Elasticsearch are OpenMetadata's pinned 2.1.1 images, already local | 0 |
+| Images, new | **none**. IRIS Community is pinned by version tag, `containers.intersystems.com/intersystems/iris-community:2026.1` (a digest is dropped by the registry once the tag moves on). Postgres and Elasticsearch are OpenMetadata's pinned 2.1.1 images, already local | 0 |
 | Images, rebuilt in place | `openmetadata-iris/openmetadata-server:2.1.1-iris` (help panel in the UI bundle) and `openmetadata-iris/openmetadata-ingestion:2.1.1-iris` (TLS code; `iris,dbt` extras), by one `make om-image` with the layer cache and the `om-iris-m2` volume, **not** `--no-cache` (R10) | server ~1.1 GB; ingestion 5.55 GB + dbt extra delta (measured; fallback above +200 MB) |
 | Dangling layers after the rebuild | the replaced layers of the two tags | up to ~6.6 GB reclaimable; no prune without the user's ok |
 | Containers | demo: `iris-demo-{postgresql,elasticsearch,migrate,server,ingestion,iris}`, only while the demo runs | ~0.8 GB writable layers while running |

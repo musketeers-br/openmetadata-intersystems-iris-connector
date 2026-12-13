@@ -1,0 +1,13 @@
+diff --git a/openmetadata-ui/src/main/resources/ui/src/utils/DatabaseServicePureUtils.ts b/openmetadata-ui/src/main/resources/ui/src/utils/DatabaseServicePureUtils.ts
+index 967c3a9a..cbe3a5ea 100644
+--- a/openmetadata-ui/src/main/resources/ui/src/utils/DatabaseServicePureUtils.ts
++++ b/openmetadata-ui/src/main/resources/ui/src/utils/DatabaseServicePureUtils.ts
+@@ -66,6 +66,8 @@ const databaseSchemaLoaders: Partial<
+     loadConnectionSchema('connections/database/impalaConnection.json'),
+   [DatabaseServiceType.Informix]: () =>
+     loadConnectionSchema('connections/database/informixConnection.json'),
++  [DatabaseServiceType.Iris]: () =>
++    loadConnectionSchema('connections/database/irisConnection.json'),
+   [DatabaseServiceType.MariaDB]: () =>
+     loadConnectionSchema('connections/database/mariaDBConnection.json'),
+   [DatabaseServiceType.Mssql]: () =>

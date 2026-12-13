@@ -53,6 +53,13 @@ This repository is initialized with Spec Kit (0.12.0). Its constitution (`.speci
 - Spec 000 builds the `om-import` / `om-export` / `om-image` tooling, and spec 001 uses it in CI.
 - Patches can conflict when the OpenMetadata tag moves. Keep them small, one per file, and rebase them once, on the PR branch, in spec 009.
 
+### Upstream branch (spec 009)
+
+The pull request branch is produced from `overlay/` and `patches/` by `make om-branch`, never edited by hand, so a
+change a reviewer asks for is made here and the branch is rebuilt. Its inputs, outputs, contents and exit codes are in
+[`specs/009-release-upstream/contracts/om-branch.md`](../../specs/009-release-upstream/contracts/om-branch.md); the
+routine around it is in [`docs/release/maintenance.md`](../release/maintenance.md).
+
 ## Alternatives rejected
 
 - **Specs and code inside the OpenMetadata fork:** the upstream PR would carry our specs, and the repository is heavy for agents.

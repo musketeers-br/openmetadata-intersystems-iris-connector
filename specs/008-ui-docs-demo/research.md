@@ -218,8 +218,8 @@ The eight decisions referred to below are the user's, decided 2026-11-30 (spec, 
   - every `container_name` → `iris-demo-*`, so the demo never collides with a developer stack;
   - Postgres data on a named volume `iris-demo-pg` instead of the bind mount under `.om/`. The other
     volumes keep their names under project `iris-demo`;
-  - a service `iris`: IRIS Community pinned by digest
-    (`iris-community@sha256:a4e22b1c61df…`, the `latest-em` 2026.1 image already used by the matrix), with
+  - a service `iris`: IRIS Community pinned by version tag
+    (`containers.intersystems.com/intersystems/iris-community:2026.1`; a digest is dropped by the registry once the tag moves on), with
     ports `11972:1972` and `15273:52773` and a healthcheck. Its data stays in the container, throwaway.
 - **Seeding**: `make demo-seed` runs the password unexpire step in `iris-demo-iris`, then
   `IRIS_PORT=11972 fixtures/iris/seed.py` from the host (plain venv, `fixtures/iris/requirements.txt`).

@@ -86,8 +86,8 @@ warning per run) ([GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-i
 |---|---|
 | Row count, column count, nulls, distinct and unique counts, min, max, mean, sum, standard deviation, lengths | supported |
 | Median and quartiles | supported, as discrete percentiles |
-| Histogram | not supported |
-| Stream columns (`TEXT`, `BLOB`) | not supported: exclude them in the table's profiler settings |
+| Histogram | not supported ([GAP-016](../../../GAP-REPORT.md#gap-016--a-delimited-identifier-cannot-contain-)) |
+| Stream columns (`TEXT`, `BLOB`) | not supported: exclude them in the table's profiler settings ([GAP-017](../../../GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns)) |
 | VECTOR columns | skipped when cataloged as `ARRAY`; with `VARCHAR` their metrics fail, so exclude them |
 | Table tests (row and column counts, column names, custom SQL) | supported |
 | Column tests (not null, between, lengths, in set, missing count, unique) | supported on non-stream columns; "in set", "not in set", "unique", "missing count" and "value lengths" abort on streams |
@@ -154,6 +154,7 @@ pipeline filter replaces this default completely.
 | VECTOR columns show as `VARCHAR` in IRIS's own catalog | IRIS reports VECTOR as `varchar`; the connector reads the dictionary when it can (see Requirements) | [GAP-001](../../../GAP-REPORT.md#gap-001--vector-columns-reported-as-varchar-in-information_schemacolumns) |
 | VECTOR columns are `VARCHAR` and each run logs one `IRIS-VECTOR-GRANT` hint | the element type needs `SELECT` on `%Dictionary.CompiledProperty` | [GAP-002](../../../GAP-REPORT.md#gap-002--vector-element-type-and-dimension-need-select-on-dictionarycompiledproperty) |
 | A table the login has no privilege on is missing, with no warning | IRIS shows a login only the objects it holds a privilege on, so the connector cannot tell | [GAP-003](../../../GAP-REPORT.md#gap-003--objects-invisible-to-a-login-cannot-be-detected-by-that-login) |
+| Each reflected column adds one extra line to the ingestion log | the dialect prints one line per column while it reads the catalog; the metadata is not affected | [GAP-006](../../../GAP-REPORT.md#gap-006--stray-print-in-get_multi_columns-writes-one-stdout-line-per-reflected-column) |
 | A class-defined table's primary key lists its column twice | the dialect repeats the column; only seen on system tables, which the default filter excludes | [GAP-007](../../../GAP-REPORT.md#gap-007--primary-key-of-a-class-defined-table-reflected-with-its-column-repeated) |
 | `VARCHAR(1)` can appear as `CHAR`, and `LONGVARCHAR` as `VARCHAR(1)` | IRIS's catalog reports them so; the connector's type map keeps the raw type | [GAP-008](../../../GAP-REPORT.md#gap-008--varchar1-reflected-as-char-longvarchar-cataloged-as-varchar1) |
 | A schema with no table is not listed | IRIS does not list an empty schema in `INFORMATION_SCHEMA.SCHEMATA` | [GAP-009](../../../GAP-REPORT.md#gap-009--a-schema-without-tables-is-not-listed-in-information_schemaschemata) |

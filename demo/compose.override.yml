@@ -40,8 +40,9 @@ services:
 
   iris:
     container_name: iris-demo-iris
-    # The latest-em (2026.1) image the test matrix already uses, pinned by digest.
-    image: containers.intersystems.com/intersystems/iris-community@sha256:a4e22b1c61dfbfaf630714c5e01446092b4ce6454f2aa629061fbe506a85fcdd
+    # IRIS Community 2026.1, the release behind the latest-em tag the test matrix uses. A version tag, not a digest:
+    # the registry drops a digest once the tag moves on, and a pinned digest then no longer pulls.
+    image: containers.intersystems.com/intersystems/iris-community:2026.1
     command: --check-caps false
     ports:
       - "11972:1972"

@@ -71,7 +71,7 @@ _SETTINGS_ENV = "ISC_SSLconfigurations"
 _TLS_LOCK = threading.Lock()
 # shortcut: ISC_SSLconfigurations is process-wide, so one process serves one set of TLS settings files; an
 # ingestion workflow is one service per process. Upgrade if a process must hold two IRIS services with TLS.
-_tls_state: dict = {"file": None, "previous": None}
+_tls_state: dict[str, str | None] = {"file": None, "previous": None}
 
 
 def get_connection_url(connection: IrisConnectionConfig) -> str:
@@ -158,18 +158,20 @@ def drop_tls_settings_file() -> None:
 def _append_tls_section(section: str) -> str:
     """Append one section to the per-process settings file, creating it on first use; return its path."""
     with _TLS_LOCK:
-        if _tls_state["file"] is None:
+        path = _tls_state["file"]
+        if path is None:
             inherited = os.environ.get(_SETTINGS_ENV)
             # An unreadable user file raises here: silently dropping the user's sections would break their other
             # configurations.
             text = Path(inherited).read_text() if inherited else ""
             text = text if not text or text.endswith("\n") else text + "\n"
-            _tls_state.update(file=str(write_secret_temp_file(text, suffix=".ini")), previous=inherited)
+            path = str(write_secret_temp_file(text, suffix=".ini"))
+            _tls_state.update(file=path, previous=inherited)
             atexit.register(drop_tls_settings_file)
-        with Path(_tls_state["file"]).open("a", encoding="utf-8") as stream:
+        with Path(path).open("a", encoding="utf-8") as stream:
             stream.write(section)
-        os.environ[_SETTINGS_ENV] = _tls_state["file"]
-        return _tls_state["file"]
+        os.environ[_SETTINGS_ENV] = path
+        return path
 
 
 def prepare_tls(connection: IrisConnectionConfig) -> tuple[dict[str, str], SSLManager | None]:
