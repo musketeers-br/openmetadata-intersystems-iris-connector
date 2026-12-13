@@ -101,7 +101,7 @@ Requested order: Makefile → scaffold → schema + enum → `setup.py` extra �
 - [X] T029 [US3] Integration test `overlay/ingestion/tests/integration/iris/test_connection.py` (marker `iris`, reading `IRIS_HOST`, `IRIS_PORT`, `IRIS_LOGIN`, `IRIS_NAMESPACE` as in ADR-0012; `IRIS_LOGIN` ∈ `admin`, `reader`, `reader_dict`): the five steps per the expected-results table in `data-model.md` for each login; branch on login for the dictionary expectation, never skip silently; locally run `latest-em` × `admin`, `reader`, `reader_dict` (all nine cells once spec 001 lands)
 - [X] T030 [US3] Add to the same file the negative cases (as `reader`): wrong password, host, port and Namespace each fail on `CheckAccess` with the clear message and no later step passes
 - [X] T031 [US3] Validate in the UI on the images: Test connection as `admin` and `reader`, and with a wrong password (quickstart step 4); record results in research.md
-- [ ] T032 [US3] Append GAP-004 (Native API on connect) and GAP-005 (`%CHECKPRIV` probe always true) to `GAP-REPORT.md` with reproductions from SPIKE-01, and open the upstream issues; record the issue links in the file and in research.md
+- [ ] T032 [US3] Append GAP-004 (Native API on connect) and GAP-005 (`%CHECKPRIV` probe always true) to `GAP-REPORT.md` with reproductions from SPIKE-01, and open the upstream issues; record the issue links in the file and in research.md (deferred: waits for the user's OK; GAP-004 and GAP-005 stay marked TODO(upstream))
 
 **Checkpoint**: US3 testable on its own.
 
@@ -138,7 +138,7 @@ Requested order: Makefile → scaffold → schema + enum → `setup.py` extra �
 - [X] T042 [US2] (found during T024) Server-side password masking: add `openmetadata-service/src/main/java/org/openmetadata/service/secrets/converter/IrisConnectionClassConverter.java` and register it in `ClassConverterFactory.java`; without it the server returns the Iris password in clear while Postgres is masked. Verified with an Iris and a Postgres service created through the API
 - [x] T041 Move the spec's issue on the "IRIS connector" GitHub Project to Review once T037–T040 are done
 - [X] T043 (review of PR #11) Add `.gitattributes` at the repository root with `* text=auto eol=lf`, so shell scripts, `seed.py` and patches keep LF line endings on Windows checkouts (`core.autocrlf`) and do not break under WSL; renormalize with `git add --renormalize .` and confirm `make om-check` shows no diff. Done by spec 001 (its T002): `.gitattributes` with `* text=auto eol=lf` plus explicit LF rules for `*.sh`, `*.py`, `*.yml`, `*.yaml`, `*.svg`; renormalized, every tracked text file is LF in the index
-- [ ] T044 (review of PR #11) Check the install command `om-import` runs inside `.om/ingestion`: OpenMetadata 2.1.1's `CONTRIBUTING.md` points to `DEVELOPER.md` and `make install_dev_env` (Nox + pinned `uv`), while `om-import` runs `make install_dev`. Keep `install_dev` if it gives the same environment; otherwise switch. Record the decision in research.md and the README
+- [X] T044 (review of PR #11) Check the install command `om-import` runs inside `.om/ingestion`: OpenMetadata 2.1.1's `CONTRIBUTING.md` points to `DEVELOPER.md` and `make install_dev_env` (Nox + pinned `uv`), while `om-import` runs `make install_dev`. Keep `install_dev` if it gives the same environment; otherwise switch. Record the decision in research.md and the README
 
 ---
 

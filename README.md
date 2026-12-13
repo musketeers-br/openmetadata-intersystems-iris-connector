@@ -26,6 +26,8 @@ Using the connector: [docs/connector/iris/](docs/connector/iris/index.md) (UI) a
 
 ## Working on the connector
 
+`om-import` installs OpenMetadata's `dev` profile (`make install_dev`: pytest, ruff and the project, without the heavier test extras and without the iris driver); see `specs/000-connector-foundation/research.md`.
+
 Requirements: git, GNU make, `uv`, Docker (a containerized ANTLR generates the models, so no local JDK),
 Python 3.11 (provisioned by `uv`).
 
