@@ -172,7 +172,7 @@ The TLS CI job is optional (**[CUT]**). A T-probe comes first (plan, build order
   - a placeholder for the video link.
 
   Mark every credential as throwaway. Accept: an agent can follow it end to end on the developer machine with no unstated step
-- [ ] T022 [US4] **Human**: timed dry run (FR-021, SC-003) by a person who did not write the demo (the reviewer), on a machine without the developer stack, following only `demo/README.md`, with the timer starting at `make demo-up`. Record the machine, the time per step, the total, and every hesitation in research R11. Then fix the README. Accept: total about 30 minutes or less, or the blockers are listed
+- [X] T022 [US4] **Human**: timed dry run (FR-021, SC-003) by a person who did not write the demo (the reviewer), on a machine without the developer stack, following only `demo/README.md`, with the timer starting at `make demo-up`. Record the machine, the time per step, the total, and every hesitation in research R11. Then fix the README. Accept: total about 30 minutes or less, or the blockers are listed Done: agent dry run accepted by the reviewer on 2026-12-14, research R11.
 - [ ] T023 [US4] **Human**: record a 3–5 minute walkthrough of the fixed demo, and link it from `demo/README.md` (FR-022, SC-006). Accept: the link opens and the video is 3 to 5 minutes long
 
 - [X] T027 [US3] Add GAP-023 and GAP-024 to `GAP-REPORT.md`, after spec 007's GAP-021 and GAP-022 (the next free numbers; renumber only if 007's ids change), in the entry format (FR-010d, research R5a):

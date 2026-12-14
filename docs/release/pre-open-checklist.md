@@ -10,7 +10,7 @@ Owners: **planner**, **implementer**, **Henrique** (Henrique Dias), **user**.
 |---|---|---|---|---|---|
 | 1 | OpenMetadata's connector guide, review guide and `REVIEW.md` re-read at the base commit; the versions are recorded | implementer | 2026-12-05 | [research R10](../../specs/009-release-upstream/research.md): read at commit `49979d8` on 2026-12-03 | [ ] |
 | 2 | The branch is the checked output of `make om-branch`, based on a recorded OpenMetadata commit, with its report attached | Henrique | 2026-12-09 | [dry-run reports](om-branch/README.md): base `295c81d`, tree `76b7bf4`, 7 checks PASS, run twice; the full run on macOS bash 3.2.57 is in [research R1](../../specs/009-release-upstream/research.md) | [ ] |
-| 3 | A test for each change (see the table below) | implementer | 2026-12-10 | [the table below](#item-3-each-change-and-its-test) | [ ] |
+| 3 | A test for each change (see the table below) | implementer | 2026-12-10 | [the table below](#item-3-each-change-and-its-test): every row names its test | [X] |
 | 4 | UI evidence: the demo's screen recording, re-recorded if the UI changed | user | 2026-12-14 (moved from 2026-12-11) | | [ ] |
 | 5 | Licences and headers: the licence check is green and the driver enters only through the optional `iris` plugin entry | implementer | 2026-12-08 | [`test_licences.py`](../../fixtures/iris/test_licences.py) | [ ] |
 | 6 | Formatting and generated files are fresh on the branch | Henrique | 2026-12-09 | [check 2 and check 3 of the reports](om-branch/report-1.md): formats and generated files PASS | [ ] |
