@@ -19,12 +19,20 @@ protect nothing. Never reuse them anywhere else, and never put a real password o
 Check the ports before you start:
 
 ```bash
-lsof -nP -iTCP:18585 -iTCP:18586 -iTCP:8080 -iTCP:15432 -iTCP:9200 -iTCP:11972 -iTCP:15273 -sTCP:LISTEN
+lsof -nP -iTCP:18585 -iTCP:18586 -iTCP:8080 -iTCP:15432 -iTCP:9200 -iTCP:9300 -iTCP:11972 -iTCP:15273 -sTCP:LISTEN
 ```
 
-Expected: no output. If a port is taken, stop what holds it (`docker ps` shows the container), then go on.
+Expected: no output. If a port is taken, stop what holds it (`docker ps` shows the container), then go on. On WSL with
+Docker Desktop, `lsof` does not see the ports Docker publishes: check them with `ss -ltn` and `docker ps` instead.
 
-### One-time: the images
+### One-time: OpenMetadata's sources and the images
+
+`make demo-up` reads OpenMetadata's Compose file from `.om/`, so a fresh clone needs it once, even when the images
+are already on your machine:
+
+```bash
+make om-import     # fetches OpenMetadata at the pinned version into .om/ and applies the overlay
+```
 
 The demo runs the connector in OpenMetadata images built from this repository, so they must exist once:
 
@@ -32,11 +40,11 @@ The demo runs the connector in OpenMetadata images built from this repository, s
 docker image ls openmetadata-iris/openmetadata-server openmetadata-iris/openmetadata-ingestion
 ```
 
-Expected: both with tag `2.1.1-iris`. If they are missing, build them from the repository root. This is slow the
-first time (the build downloads OpenMetadata and compiles the UI), so do it before the timed run:
+Expected: both with tag `2.1.1-iris`. If they are missing, build them from the repository root, after
+`make om-import`. This is slow the first time (the build downloads Maven and UI dependencies and compiles the UI),
+so do it before the timed run:
 
 ```bash
-make om-import     # fetches OpenMetadata at the pinned version into .om/ and applies the overlay
 make om-image      # builds the two images
 ```
 
@@ -53,7 +61,8 @@ Run every command from the repository root. Start the timer at step 1.
 make demo-up
 ```
 
-It starts five containers and waits until they are healthy. Expect about 1–2 minutes with the images on disk.
+It starts five containers and waits until they are healthy. Expect about 3–4 minutes with the images on disk. A
+warning that the attribute `version` is obsolete comes from OpenMetadata's Compose file and is harmless.
 
 You should see: `iris-demo-iris`, `iris-demo-postgresql`, `iris-demo-elasticsearch` and
 `iris-demo-openmetadata-server` reported `Healthy`, `iris-demo-ingestion` started, and
@@ -76,32 +85,43 @@ Open <http://localhost:18585>. The demo's administrator is the OpenMetadata defa
 - user `admin@open-metadata.org`
 - password `admin` (throwaway)
 
-You should see the OpenMetadata home page. It is empty: no services yet.
+You should see the OpenMetadata home page. It is empty: no services yet. The UI follows your browser's language;
+the menu names below are the English ones (switch with the language selector at the top, for example `EN`).
 
 ### 4. Create the IRIS service, and see the help panel
 
-1. Go to **Settings → Services → Databases → Add New Service** and choose **IRIS**.
-2. Name the service `iris_demo`. The workflow files in this demo use that name.
+1. Go to **Settings → Services → Databases → Add New Service**, type `iris` in the connector search, and click
+   **Iris**. The connection form opens.
+2. Name the service `iris_demo` (**Service Name**). The workflow files in this demo use that name.
 3. Fill the connection. Click each field and read the panel on the right; it explains the field:
-   - **Host Port**: `iris:1972`. Use this, not `localhost`: Test connection and the agents run inside the
-     Docker network, where `iris` is the IRIS container (the superserver port is 1972, not the web port).
    - **Username**: `omd_reader`
+   - **Host and Port**: `iris:1972`. Use this, not `localhost`: Test connection and the agents run inside the
+     Docker network, where `iris` is the IRIS container (the superserver port is 1972, not the web port).
+   - **Namespace**: `USER` (already filled in)
    - **Password**: `Reader123` (throwaway)
-   - **Namespace**: `USER`
+
+   For Username, Host and Port, and Namespace, the panel opens on the connector's requirements (the grants the
+   login needs); scroll the panel down to the field's own section. Password, and the SSL fields under
+   **Advanced Config**, open on their own section.
 4. Click **Test Connection**.
 
-You should see the help panel change as you click each field, and Test connection pass every step:
-`CheckAccess`, `GetSchemas`, `GetTables`, `GetViews`. `GetClassDictionary` is optional; it may show a hint about a
-grant, and ingestion works without it.
+   You should see **Establish Connection** pass, then 3 of the 4 capability checks pass (`GetSchemas`,
+   `GetTables`, `GetViews`), with a yellow banner "Test connection partially successful". That is expected: the
+   fourth check, `GetClassDictionary`, is optional and shows a warning, because the demo login has no grant on the
+   class dictionary; ingestion works without it. Click **Done**.
+5. Click **Next: What to Ingest**. The default filters already exclude the system schemas (`%`,
+   `INFORMATION_SCHEMA`, `Ens`). Click **Create & Deploy**.
 
-Then save the service. Do not add an ingestion pipeline in the UI yet: the next steps run the workflows from files,
-which is faster to repeat.
+OpenMetadata creates the service and tries to deploy an AutoPilot agent for it. In this demo the agent does not
+deploy, and the service page says "AutoPilot agents encountered an exception": the demo's ingestion image carries
+only the `iris` and `dbt` extras, and OpenMetadata's agent runner also needs the PII extra. Nothing else depends on
+the agent: the next steps run the workflows from files, which is faster to repeat.
 
 ### 5. Get the ingestion-bot token
 
 The workflow files authenticate as OpenMetadata's `ingestion-bot`. Its token is created by your own demo server:
 
-1. In the UI, go to **Settings → Bots** and open **ingestion-bot**.
+1. In the UI, go to **Settings → Bots** and open **IngestionBot** (its page is `ingestion-bot`).
 2. Copy the **token** (use the copy button).
 3. Export it in the shell you run `make` from, without writing it in any file:
 
@@ -120,8 +140,9 @@ make demo-ingest WORKFLOW=metadata
 
 You should see the Test connection steps pass (the optional `GetClassDictionary` may log a privilege `ERROR`
 line: the demo login has no grant on the class dictionary, and ingestion works without it), then a summary with `Errors: 0` and `Success % 100`. In the UI, open
-**Explore → Databases** (or the `iris_demo` service): the schemas `Clinic`, `Billing`, `AI` and `Analytics` and
-their tables are there, with columns and types. System schemas (`%…`, `INFORMATION_SCHEMA`) are not.
+**Explore → Databases** (or the `iris_demo` service, database `USER`): the six schemas `AI`, `Analytics`,
+`Billing`, `Clinic`, `Restricted` and `Types` and their tables are there, with columns and types. System schemas
+(`%…`, `INFORMATION_SCHEMA`, `Ens…`) are not.
 
 ### 7. Profile the data
 
@@ -129,11 +150,14 @@ their tables are there, with columns and types. System schemas (`%…`, `INFORMA
 make demo-ingest WORKFLOW=profiler
 ```
 
-You should see `Errors: 0`. The log may also show a few `WARNING` lines for a column the profiler cannot
-measure on IRIS (for example `Encounter.Notes`, a text column): those columns are skipped, the run goes on. In the
-UI, open a table such as `Clinic.Patient` and its **Profiler & Data Quality**
-tab: row count, column profiles, null and distinct counts, and quantiles for the numeric columns. The profiler
-here is limited to 5 threads, because IRIS Community stops giving licences past 5 sessions.
+The run ends with exit 0 and `Workflow Success %: 98.85`. Its **Profiler** summary shows `Errors: 2`, with `ERROR`
+and `WARNING` lines and a table of the failures: they are all for `Clinic.Encounter`'s `Notes`, a text (stream)
+column that IRIS cannot aggregate (`SQLCODE -37`,
+[GAP-017](../GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns)). That
+column is skipped and the run goes on. In the UI, open a table such as `Clinic.Patient` and its **Data
+Observability** tab: **Table Profile** (row count 60) and **Column Profile** (null and distinct counts, and
+quantiles for the numeric columns). The profiler here is limited to 5 threads, because IRIS Community stops giving
+licences past 5 sessions.
 
 ### 8. Add dbt lineage
 
@@ -147,7 +171,7 @@ This reads the sample dbt project's results that are committed in the repository
 In the UI, open the table `Analytics.patient_balance` and its **Lineage** tab. You should see edges from
 `Clinic.Patient` and `Billing.Patient` into it; `Analytics.stg_active_patient` has its own edges from
 `Clinic.Patient` and `Clinic.Encounter`. The models carry descriptions. The dbt tests show as test cases, all
-`Success`: one on `patient_balance` and two on `stg_active_patient` (**Profiler & Data Quality** tab, **Data
+`Success`: one on `patient_balance` and two on `stg_active_patient` (**Data Observability** tab, **Data
 Quality**).
 
 If the dbt run says "Unable to find the table", the metadata step (6) did not include the `Analytics` schema, or the

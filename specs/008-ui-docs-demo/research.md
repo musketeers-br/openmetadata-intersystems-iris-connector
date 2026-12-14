@@ -275,3 +275,63 @@ The eight decisions referred to below are the user's, decided 2026-11-30 (spec, 
   README is fixed after.
 - **Video** (FR-022): 3–5 minutes, recorded by the spec owner after the fixes, linked in the README. Its
   hosting is the owner's choice.
+
+### Dry run of 2026-12-13
+
+- **Who and how**: run by an automated agent at Henrique's request, not by a person, so it records the timing and
+  the README's gaps but not a first reader's hesitations. Whether it counts as T022 is the reviewer's call. The
+  commands ran in a shell; steps 3 to 5 ran in a headless Chromium with the UI in English (1600×1000). The bot token
+  came from the same API the UI's copy button uses and went through `OM_JWT`, never into a file.
+- **Machine**: Windows 11, WSL2 Ubuntu 24.04, Docker Desktop 29.10.1 with 7.75 GiB for Docker and 20 CPUs.
+  Deviation: another project's IRIS stack (three containers, about 0.8 GB, ports 1972, 52773 and 3000) kept running;
+  no port clash. The developer stack's containers were stopped.
+- **Code and images**: a fresh clone at `8566a03` (with `.om/` from `make om-import`); images `2.1.1-iris` built on
+  2026-12-09; `iris-community:2026.1` already on disk, so `make demo-up` pulled nothing.
+
+| Step | Time | Result |
+|---|---|---|
+| Port check | 0 s | nothing listening |
+| 1. `make demo-up` | 3 min 07 s | exit 0, five containers up, the migration `Exited` |
+| 2. `make demo-seed` | 3 s | `FIXTURES OK v7`, IRIS 2026.1 (Build 234U) |
+| 3. Sign in | about 1 min (estimate) | empty home page |
+| 4. Service and help panel | 3–5 min (estimate) | Test Connection in 5.5 s, 3 of 4 checks; service created |
+| 5. Bot token | about 1 min (estimate) | token masked, copy button |
+| 6. Metadata | 17 s | exit 0, `Errors: 0`, 100 % |
+| 7. Profiler | 24 s | exit 0, Profiler summary `Errors: 2` (`Encounter.Notes`, GAP-017), workflow 98.85 % |
+| 8. dbt | 13 s | exit 0, `Errors: 0`, 100 % |
+| `make demo-down` | 8 s | no container, volume or network named `iris-demo`; the other stack untouched |
+
+The commands take about 4 minutes; with a person in the UI the whole run is estimated at 10 to 15 minutes, under
+the 30 minutes of SC-003.
+
+**What the README did not say**, fixed in `demo/README.md` in the same change unless marked open:
+
+1. `make demo-up` always needs `.om/` (the Compose file comes from there); the README asked for `make om-import` only
+   when the images were missing.
+2. `make demo-up` took 3 minutes with the images on disk, not 1–2; it also prints a harmless "attribute `version` is
+   obsolete" warning.
+3. The port check left out 9300, and on WSL with Docker Desktop `lsof` does not see the ports Docker publishes.
+4. The UI follows the browser's language; the README's menu names are the English ones.
+5. Help panel (quickstart Q5): it passes. For Username, Host and Port, and Namespace the panel opens on the
+   connector's requirements and the field's section sits below them (scroll); Password and the SSL fields open on
+   their own section. The panel's group header for "Connection" ("Reach your warehouse…", naming account and
+   warehouse) is OpenMetadata's generic text, not the connector's. **Open**: whether that needs a gap entry.
+6. Test Connection shows "Establish Connection" first (not `CheckAccess`), then 3 of 4 checks, with a yellow
+   "partially successful" banner because the optional `GetClassDictionary` warns.
+7. The wizard has no way to save the service alone: its last button is **Create & Deploy**, which also deploys an
+   AutoPilot agent. In the demo that deploy fails, and the service page shows "AutoPilot agents encountered an
+   exception": OpenMetadata's agent runner imports `presidio_analyzer`, which the demo's ingestion image lacks
+   (it is built with the `iris` and `dbt` extras only, T019). The file workflows are unaffected. **Open**: the
+   README now explains the message; whether to add the PII extra to the demo image is the reviewer's call.
+8. The bot list shows **IngestionBot**, not `ingestion-bot`.
+9. The profiler's summary says `Errors: 2` for the stream column `Encounter.Notes`, not `Errors: 0`.
+10. The profile tab is **Data Observability** (Table Profile, Column Profile, Data Quality), not "Profiler & Data
+    Quality".
+11. The workflow files still said to replace a token placeholder; they read `OM_JWT`.
+12. **Open**: the demo login `omd_reader` has no grant on `%Dictionary.CompiledProperty`, so `AI.Embedding`'s VECTOR
+    columns show as `varchar(…)` (the documented behaviour without that optional grant). The demo does not show
+    the VECTOR mapping unless the demo login gets the grant.
+
+As the README describes: the seed, the `GetClassDictionary` `ERROR` line in the metadata log, no system schemas,
+60 rows in `Clinic.Patient`, the lineage of `patient_balance` and `stg_active_patient`, the dbt tests `Success`, and a
+clean teardown. The optional TLS part was not run.
