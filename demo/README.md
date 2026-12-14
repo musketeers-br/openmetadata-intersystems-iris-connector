@@ -76,7 +76,10 @@ make demo-seed
 ```
 
 It creates the sample schemas (`Clinic`, `Billing`, `AI`, `Analytics`, …) and the read-only login the demo
-uses. Expect a few seconds, and a last line `FIXTURES OK v7` after many `PASS` lines.
+uses. Expect a few seconds, many `PASS` lines and `FIXTURES OK v7`, then a last line
+`demo only: omd_reader can read %Dictionary.CompiledProperty (VECTOR columns)`. That grant is the demo's own
+(`demo/vector-grant.py`), so that step 6 shows the VECTOR columns with their type; the shared test fixtures leave
+it out.
 
 ### 3. Sign in to OpenMetadata
 
@@ -101,21 +104,24 @@ the menu names below are the English ones (switch with the language selector at 
    - **Password**: `Reader123` (throwaway)
 
    For Username, Host and Port, and Namespace, the panel opens on the connector's requirements (the grants the
-   login needs); scroll the panel down to the field's own section. Password, and the SSL fields under
+   login needs); scroll the panel down to the field's own section. The header above them ("Reach your
+   warehouse") is OpenMetadata's text for every connector, not the connector's
+   ([GAP-025](../GAP-REPORT.md#gap-025--the-service-forms-help-panel-shows-warehouse-text-in-the-header-of-the-connection-group-for-every-connector)). Password, and the SSL fields under
    **Advanced Config**, open on their own section.
 4. Click **Test Connection**.
 
    You should see **Establish Connection** pass, then 3 of the 4 capability checks pass (`GetSchemas`,
    `GetTables`, `GetViews`), with a yellow banner "Test connection partially successful". That is expected: the
-   fourth check, `GetClassDictionary`, is optional and shows a warning, because the demo login has no grant on the
-   class dictionary; ingestion works without it. Click **Done**.
+   fourth check, `GetClassDictionary`, is optional and shows a warning, because the demo login has no grant on
+   `%Dictionary.PropertyDefinition`; ingestion works without it. Click **Done**.
 5. Click **Next: What to Ingest**. The default filters already exclude the system schemas (`%`,
    `INFORMATION_SCHEMA`, `Ens`). Click **Create & Deploy**.
 
 OpenMetadata creates the service and tries to deploy an AutoPilot agent for it. In this demo the agent does not
-deploy, and the service page says "AutoPilot agents encountered an exception": the demo's ingestion image carries
-only the `iris` and `dbt` extras, and OpenMetadata's agent runner also needs the PII extra. Nothing else depends on
-the agent: the next steps run the workflows from files, which is faster to repeat.
+deploy, and the service page says "AutoPilot agents encountered an exception". That message is expected: the
+demo's ingestion image carries only the `iris` and `dbt` extras, and OpenMetadata's agent runner also needs the PII
+extra. The demo does not use the agents: the next steps run the workflows from files, which is also faster to
+repeat.
 
 ### 5. Get the ingestion-bot token
 
@@ -139,10 +145,12 @@ make demo-ingest WORKFLOW=metadata
 ```
 
 You should see the Test connection steps pass (the optional `GetClassDictionary` may log a privilege `ERROR`
-line: the demo login has no grant on the class dictionary, and ingestion works without it), then a summary with `Errors: 0` and `Success % 100`. In the UI, open
+line: the demo login has no grant on `%Dictionary.PropertyDefinition`, and ingestion works without it), then a
+summary with `Errors: 0` and `Success % 100`. In the UI, open
 **Explore → Databases** (or the `iris_demo` service, database `USER`): the six schemas `AI`, `Analytics`,
 `Billing`, `Clinic`, `Restricted` and `Types` and their tables are there, with columns and types. System schemas
-(`%…`, `INFORMATION_SCHEMA`, `Ens…`) are not.
+(`%…`, `INFORMATION_SCHEMA`, `Ens…`) are not. Open `AI.Embedding`: its VECTOR columns show as `vector(double, 3)`,
+`vector(int, 4)` and `vector(float, 2)`, cataloged as arrays of their element type (the grant from step 2).
 
 ### 7. Profile the data
 

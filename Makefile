@@ -63,10 +63,12 @@ demo-up:
 	@$(DEMO_COMPOSE) up -d --wait --wait-timeout 900
 
 # The seed runs from the host in a plain venv (the connector's own environment is not needed).
+# Then a demo-only grant (demo/vector-grant.py): omd_reader may read the compiled class dictionary, for VECTOR columns.
 demo-seed:
 	@docker exec iris-demo-iris iris session IRIS -U %SYS '##class(Security.Users).UnExpireUserPasswords("*")' >/dev/null
 	@[ -x demo/.venv/bin/python ] || { uv venv -q demo/.venv && uv pip install -q --python demo/.venv/bin/python -r fixtures/iris/requirements.txt; }
 	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(DEMO_PORT) demo/.venv/bin/python fixtures/iris/seed.py
+	@IRIS_HOST=127.0.0.1 IRIS_PORT=$(DEMO_PORT) demo/.venv/bin/python demo/vector-grant.py
 
 # make demo-ingest WORKFLOW=metadata|profiler|dbt: runs demo/workflows/<name>.yaml in the ingestion container.
 # The profiler runs with `metadata profile`; metadata and dbt run with `metadata ingest`.

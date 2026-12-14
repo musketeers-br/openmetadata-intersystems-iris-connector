@@ -278,8 +278,9 @@ The eight decisions referred to below are the user's, decided 2026-11-30 (spec, 
 
 ### Dry run of 2026-12-13
 
-- **Who and how**: run by an automated agent at Henrique's request, not by a person, so it records the timing and
-  the README's gaps but not a first reader's hesitations. Whether it counts as T022 is the reviewer's call. The
+- **Who and how**: an agent dry run, by an automated agent at Henrique's request, not by a person, so it records
+  the timing and the README's gaps but not a first reader's hesitations. The reviewer accepted it as T022 on
+  2026-12-14. The
   commands ran in a shell; steps 3 to 5 ran in a headless Chromium with the UI in English (1600×1000). The bot token
   came from the same API the UI's copy button uses and went through `OM_JWT`, never into a file.
 - **Machine**: Windows 11, WSL2 Ubuntu 24.04, Docker Desktop 29.10.1 with 7.75 GiB for Docker and 20 CPUs.
@@ -315,22 +316,27 @@ the 30 minutes of SC-003.
 5. Help panel (quickstart Q5): it passes. For Username, Host and Port, and Namespace the panel opens on the
    connector's requirements and the field's section sits below them (scroll); Password and the SSL fields open on
    their own section. The panel's group header for "Connection" ("Reach your warehouse…", naming account and
-   warehouse) is OpenMetadata's generic text, not the connector's. **Open**: whether that needs a gap entry.
+   warehouse) is OpenMetadata's generic text, not the connector's. Reviewer's decision: a gap entry, GAP-025.
 6. Test Connection shows "Establish Connection" first (not `CheckAccess`), then 3 of 4 checks, with a yellow
    "partially successful" banner because the optional `GetClassDictionary` warns.
 7. The wizard has no way to save the service alone: its last button is **Create & Deploy**, which also deploys an
    AutoPilot agent. In the demo that deploy fails, and the service page shows "AutoPilot agents encountered an
    exception": OpenMetadata's agent runner imports `presidio_analyzer`, which the demo's ingestion image lacks
-   (it is built with the `iris` and `dbt` extras only, T019). The file workflows are unaffected. **Open**: the
-   README now explains the message; whether to add the PII extra to the demo image is the reviewer's call.
+   (it is built with the `iris` and `dbt` extras only, T019). The file workflows are unaffected. Reviewer's
+   decision: the README says the message is expected and that the demo uses the file workflows; the image is not
+   rebuilt. Adding the PII extra to the demo image is left as a later improvement.
 8. The bot list shows **IngestionBot**, not `ingestion-bot`.
 9. The profiler's summary says `Errors: 2` for the stream column `Encounter.Notes`, not `Errors: 0`.
 10. The profile tab is **Data Observability** (Table Profile, Column Profile, Data Quality), not "Profiler & Data
     Quality".
 11. The workflow files still said to replace a token placeholder; they read `OM_JWT`.
-12. **Open**: the demo login `omd_reader` has no grant on `%Dictionary.CompiledProperty`, so `AI.Embedding`'s VECTOR
-    columns show as `varchar(…)` (the documented behaviour without that optional grant). The demo does not show
-    the VECTOR mapping unless the demo login gets the grant.
+12. The demo login `omd_reader` had no grant on `%Dictionary.CompiledProperty`, so `AI.Embedding`'s VECTOR
+    columns showed as `varchar(…)` (the documented behaviour without that optional grant). Reviewer's decision: a
+    demo-only grant in `make demo-seed` (`demo/vector-grant.py`), with the shared fixtures unchanged. Checked on
+    2026-12-14 on the same machine: `make demo-seed` passes twice in a row (the loader recreates the login, and the
+    grant runs after it each time); the metadata workflow ends `Errors: 0`, and `Vec`, `Vec4` and `vec_low` are
+    cataloged as `vector(double, 3)`, `vector(int, 4)` and `vector(float, 2)`. `GetClassDictionary` still warns,
+    because the grant does not cover `%Dictionary.PropertyDefinition`.
 
 As the README describes: the seed, the `GetClassDictionary` `ERROR` line in the metadata log, no system schemas,
 60 rows in `Clinic.Patient`, the lineage of `patient_balance` and `stg_active_patient`, the dbt tests `Success`, and a

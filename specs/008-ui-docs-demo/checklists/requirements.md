@@ -65,7 +65,7 @@ Run on `008-ui-docs-demo` at `46406b3` plus the uncommitted work, images from `m
 | SC-004 | ticked | `docs-check` and `test_docs_links.py` pass. The GAP-006 entry was decided on 2026-12-03 (T024/T025): it is shown to users as a line in `docs/connector/iris/index.md`, no longer hidden |
 | SC-002 | open | The manual TLS run (T020, Q3) belongs to `cli_implementadora`. Automated `test_tls.py` passes against a real IRIS |
 | SC-005 | open | Same run (log grep). The unit test for no secret in logs passes |
-| SC-003 | open | Dry run of 2026-12-13 by an automated agent (research R11): about 4 minutes of commands, 10–15 minutes estimated with a person in the UI; README fixed. Counts as T022 only if the reviewer accepts it |
+| SC-003 | ticked | Agent dry run of 2026-12-13 (research R11), accepted by the reviewer as T022: about 4 minutes of commands, 10–15 minutes estimated with a person in the UI; README fixed |
 | SC-006 | open | Needs the walkthrough (T023) |
 | SC-007 | ticked | `make demo-down` run on 2026-12-03: 0 containers, 0 volumes and 0 networks named `iris-demo`; the `omd000` stack and the test containers are untouched |
 | Q5 | ticked | Checked in the R11 dry run (headless browser): each field's section shows; for Username, Host and Port, and Namespace it sits below the requirements (scroll the panel) |

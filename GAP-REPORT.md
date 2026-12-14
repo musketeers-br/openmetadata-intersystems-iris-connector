@@ -656,3 +656,30 @@ handles itself with nothing to report. An issue is opened only after both develo
   timeout when no TLS field is filled in.
 - **User workaround:** none needed; one process should connect to one set of TLS settings at a time.
 - **Upstream:** not raised yet.
+
+### GAP-025 — The service form's help panel shows warehouse text in the header of the Connection group, for every connector
+
+- **Component:** OpenMetadata
+- **IRIS tracks:** latest-em not tested; latest-cd not tested; latest-preview not tested (the panel's text does not
+  depend on IRIS)
+- **Found in spec:** 008-ui-docs-demo (dry run R11, quickstart Q5)
+- **Reproduction:** in the demo (`demo/README.md`, step 4), click **Username** or **Host and Port** in the IRIS
+  connection form. The header comes from the UI's own copy, not from the connector's help file:
+
+  ```bash
+  # in OpenMetadata's sources (.om/), main 69b4f421; the demo's 2.1.1 shows the same text
+  cd openmetadata-ui/src/main/resources/ui/src
+  grep -n "connection-doc-title\|connection-doc-description" locale/languages/en-us.json
+  # "connection-doc-description": "Account, username and warehouse are the minimum {{brandName}} needs to open a session. Role and database are optional scopes.",
+  # "connection-doc-title": "Reach your warehouse",
+  grep -n "connection-doc-title" components/common/ServiceDocPanel/ServiceDocPanel.tsx
+  ```
+
+- **Expected:** a header that fits the connector, or none, above the connector's own help.
+- **Actual:** `ServiceDocPanel` maps each field group (Connection, Authentication, Scope, Advanced) to one fixed
+  title and description for all connectors. For Connection it reads "Reach your warehouse" and names account,
+  warehouse and role, which IRIS does not have. The connector's help for the field follows below it.
+- **Connector behavior:** none; the connector's help file (`Iris.md`) explains each field and the grants, and
+  appears under the header.
+- **User workaround:** read the connector's sections below the header (`demo/README.md`, step 4, says to scroll).
+- **Upstream:** not raised yet.
