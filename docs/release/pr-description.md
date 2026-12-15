@@ -8,7 +8,7 @@ the gap report are absolute because the report is not part of OpenMetadata's tre
 
 ## Add an InterSystems IRIS database connector
 
-Closes #21743 (or references it, if the maintainers prefer to open a new issue first).
+References #21743. This adds the InterSystems IRIS connector; HealthConnect, which the issue also mentions, is out of scope.
 
 ### What it adds
 
