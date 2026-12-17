@@ -41,6 +41,12 @@ lists. OpenMetadata's own test environments install `all`, so this keeps the con
 If you prefer `iris` on those lists, as `db2` is, say so and we will change it; the connector then stops with a
 message that names the missing extra.
 
+### The service icon
+
+The service icon (`service-icon-iris.svg`) is the InterSystems mark, a trademark of InterSystems that Apache-2.0 does not
+cover; `service-icon-iris.LICENSE.md` next to it says so. If you would rather ship a neutral icon, say so and we will
+replace it.
+
 ### Supported versions
 
 OpenMetadata 2.1.1. IRIS 2026.1 (extended maintenance), 2026.3 (continuous delivery) and the 2026.x preview.
@@ -54,7 +60,7 @@ OpenMetadata 2.1.1. IRIS 2026.1 (extended maintenance), 2026.3 (continuous deliv
 - The metadata, profiler, data-quality, dbt-lineage and TLS paths are each exercised end to end.
 - A local demo (OpenMetadata with a sample IRIS) walks through the help panel, Test connection, ingestion, profiling
   and dbt lineage: [demo](https://github.com/musketeers-br/openmetadata-intersystems-iris-connector/blob/main/demo/README.md).
-  A screen recording of it is attached to this pull request.
+  A screen recording of it: https://youtu.be/rUEN6D7BZRc.
 
 ### Known gaps
 

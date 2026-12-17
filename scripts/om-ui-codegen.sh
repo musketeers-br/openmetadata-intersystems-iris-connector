@@ -21,6 +21,8 @@ docker info >/dev/null 2>&1 || fail "docker is not running"
 docker run --rm -e HOST_IDS="$(id -u):$(id -g)" -v "$OM_ABS:/om" -w /om "$NODE_IMAGE" bash -c '
   set -euo pipefail
   apt-get -qq update && apt-get -qq install -y --no-install-recommends jq >/dev/null
+  # Node 25 and later images ship neither Yarn nor corepack; Yarn 1 is enough, it hands over to the pinned Yarn.
+  command -v yarn >/dev/null || npm install -g --silent yarn@1.22.22
   UI=openmetadata-ui/src/main/resources/ui
   STAMP="$UI/node_modules/.om-yarn-lock"
   if [ ! -d "$UI/node_modules" ] || { [ -f "$STAMP" ] && ! cmp -s "$UI/yarn.lock" "$STAMP"; }; then

@@ -130,7 +130,7 @@ Work happens in this repository only. Nothing here edits `overlay/`, `patches/`,
 **Independent Test**: quickstart Q4, the listing items.
 
 - [X] T030 [US5] (IMPL) 2026-12-08: Write `docs/release/open-exchange.md` (research R8): the checklist (name, short and long description, supported IRIS and OpenMetadata versions, install steps with the optional extra and its terms, licence, repository, docs and demo links, the recording, least-privilege grants, known limitations by gap link, where to report a problem) and the listing text for each item, from technical facts only. State in the file that the user checks the field names against the submission form. Accept: the public-text and gap checks pass on it.
-- [ ] T031 [US5] (USER) 2026-12-16: Check the listing's fields against Open Exchange's submission form, adjust `docs/release/open-exchange.md` if needed, and submit it (after T010, when the repository is public). Approval is external.
+- [X] T031 [US5] (USER) 2026-12-17: Check the listing's fields against Open Exchange's submission form, adjust `docs/release/open-exchange.md` if needed, and submit it (after T010, when the repository is public). Approval is external.
 - [ ] T032 [US5] (USER) when a review answers: If the listing needs changes, update `docs/release/open-exchange.md` and the README together so they never disagree; record the approval date in the file when it happens.
 
 **Checkpoint**: the listing is submitted; approval is outside our control.

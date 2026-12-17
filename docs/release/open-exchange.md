@@ -5,21 +5,30 @@ technical facts of this repository. **The submission form's own field names and 
 person who submits checks every field below against the form and adjusts this file first, so the listing and the
 README never disagree.
 
+## Submission
+
+- Submitted: 2026-12-17, version 1.0.0, by the repository owner. Awaiting InterSystems' approval.
+- Listing: https://openexchange.intersystems.com/package/InterSystems-IRIS-connector-for-OpenMetadata (may not be visible until approved).
+- Form choices: categories Integration (and possibly Analytics); technology InterSystems IRIS; industries Other or
+  Healthcare; tags taken from the repository's topics.
+- The form's long description is the repository's `README.md`, not the paragraph below. The paragraph stays as the short
+  summary for other places, and the two must not disagree.
+
 ## Checklist
 
 | Item | Source | Ready |
 |---|---|---|
-| Name | below | [ ] |
-| Short description (one line) | below | [ ] |
-| Long description | below | [ ] |
-| Supported IRIS and OpenMetadata versions | below | [ ] |
-| Install steps, with the optional extra and its terms | below | [ ] |
-| Licence | below | [ ] |
-| Repository, docs and demo links | below | [ ] |
-| Screen recording | [the demo walkthrough](https://youtu.be/rUEN6D7BZRc) | [ ] |
-| Least-privilege grants | below | [ ] |
-| Known gaps, by link | below | [ ] |
-| Where to report a problem | below | [ ] |
+| Name | below | [X] |
+| Short description (one line) | below | [X] |
+| Long description | the repository's `README.md` (see Submission) | [X] |
+| Supported IRIS and OpenMetadata versions | below | [X] |
+| Install steps, with the optional extra and its terms | below | [X] |
+| Licence | below | [X] |
+| Repository, docs and demo links | below | [X] |
+| Screen recording | [the demo walkthrough](https://youtu.be/rUEN6D7BZRc) | [X] |
+| Least-privilege grants | below | [X] |
+| Known gaps, by link | below | [X] |
+| Where to report a problem | below | [X] |
 
 ## Listing text
 
@@ -68,5 +77,5 @@ is under the Collate Community License 1.0. The driver extra is under InterSyste
 
 ## After the submission
 
-Record here, with the date, what the review answers. If it asks for changes, update this file and the README
+2026-12-17: submitted, awaiting approval (T032). Record here, with the date, what the review answers. If it asks for changes, update this file and the README
 together.

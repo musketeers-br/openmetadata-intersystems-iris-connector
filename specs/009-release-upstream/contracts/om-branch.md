@@ -70,7 +70,12 @@ the type column, card and filter of the services list, because they change how e
 ## Checks the command runs on its own result
 
 1. The diff paths match the contents table (nothing extra, nothing missing).
-2. OpenMetadata's Python format check, Java format check and UI lint/format check on the touched modules.
+2. OpenMetadata's Python format check, Java format check and UI lint/format check on the touched modules. The Python
+   check stops at its logging-debt guard (`check_ruff_suppressions.py`), which can be red on the untouched base itself.
+   When `ruff check` passes and only that guard fails, the command runs the guard on the base too and passes the check
+   only if the branch adds no finding (compared by file and message, not by line) and `ruff format --check` passes on
+   the Python files the branch adds or changes. The report prints both counts (base and branch). Any other failure of
+   the Python check fails check 2.
 3. Generated-file freshness: the generated Python models and the committed UI generated files match what the
    branch's schemas produce.
 4. The driver enters only through the `iris` plugin entry of `ingestion/setup.py`, and no core dependency changed. The report lists the extras that install it (`iris`, and `all`, `all-dev-env` and `slim`, which `setup.py` builds from every plugin not on its exclusion lists), next to those that install `hdbcli` and `teradatasql`.
