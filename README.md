@@ -197,5 +197,6 @@ fixtures, reviewed by the fixture owner.
 - The InterSystems driver and dialect are never vendored. The connector only references them through
   the optional `iris` extra of the ingestion package (`pip install "openmetadata-ingestion[iris]"`),
   which is under InterSystems' own terms.
-- The service icon (`service-icon-iris.svg`) is an original placeholder drawn for this repository
-  (Apache-2.0); source and licence are recorded in `service-icon-iris.LICENSE.md` next to it. It is not the InterSystems logo.
+- The service icon (`service-icon-iris.svg`) is the InterSystems mark, a trademark of InterSystems that is not
+  under this repository's Apache-2.0 licence; it only identifies the IRIS service type. Its origin and terms are
+  recorded in `service-icon-iris.LICENSE.md` next to it.
