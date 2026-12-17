@@ -41,7 +41,7 @@ The diff against the base lists exactly these paths and nothing else.
 | Server masking | `IrisConnectionClassConverter.java` and its registration in `ClassConverterFactory.java` |
 | Packaging | the `iris` plugin entry in `ingestion/setup.py`; `ingestion/uv.lock` is never patched: the command regenerates it with `uv lock` and OpenMetadata's pinned uv (no `--exclude-newer`) |
 | Profiler | `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry) |
-| UI registration | the three registration files, the icon and its licence note |
+| UI registration | the three registration files, the two display-name files (the name "InterSystems Iris" in the cards and in the explore labels), the icon and its licence note |
 | UI generated files | `src/generated/**`, `src/jsons/ingestionSchemas/*`, `public/jsons/connectionSchemas/**` **regenerated for the chosen base** (they are committed upstream; this repository never stores them) |
 | Help panel | `public/locales/en-US/Database/Iris.md` |
 | Licence | `ingestion/LICENSE` stays OpenMetadata's; every added Python file carries its header |
@@ -49,6 +49,11 @@ The diff against the base lists exactly these paths and nothing else.
 Never in the branch: `.specify/`, `specs/`, `docs/adr/`, `demo/`, `fixtures/`, `GAP-REPORT.md`, `README.md` of this
 repository, scripts, any driver or dialect source, any build artifact (`target/`, `node_modules/`, caches),
 any file outside the table. The connector docs page is not in this branch (research R10).
+
+Demo-only patches: `scripts/om-demo-only-patches` lists patches that stay in `patches/` (so `make om-import` and the demo image
+use them) but that `make om-branch` does not apply; the report names each one as "not applied; it is demo only". Today
+they are the four that show the name "InterSystems Iris" in the page title, the breadcrumb, the help panel header and
+the type column, card and filter of the services list, because they change how every connector name is displayed.
 
 ## Exit codes
 

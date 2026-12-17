@@ -1,0 +1,35 @@
+diff --git a/openmetadata-ui/src/main/resources/ui/src/pages/AddServicePage/AddServicePage.component.tsx b/openmetadata-ui/src/main/resources/ui/src/pages/AddServicePage/AddServicePage.component.tsx
+index e4a214bf..acbbf576 100644
+--- a/openmetadata-ui/src/main/resources/ui/src/pages/AddServicePage/AddServicePage.component.tsx
++++ b/openmetadata-ui/src/main/resources/ui/src/pages/AddServicePage/AddServicePage.component.tsx
+@@ -42,6 +42,7 @@ import SelectServiceType from '../../components/Settings/Services/AddService/Ste
+ import { ConnectionConfigFormHandle } from '../../components/Settings/Services/ServiceConfig/ConnectionConfigForm.interface';
+ import { FiltersConfigFormHandle } from '../../components/Settings/Services/ServiceConfig/FiltersConfigForm.interface';
+ import { AUTO_PILOT_APP_NAME } from '../../constants/Applications.constant';
++import { SERVICE_TYPE_WITH_DISPLAY_NAME } from '../../constants/ServiceType.constant';
+ import {
+   EXCLUDE_AUTO_PILOT_SERVICE_TYPES,
+   ServiceCategoryParam,
+@@ -213,7 +214,10 @@ const AddServiceStepContent = ({
+             data-testid="header"
+             size="text-xl"
+             weight="semibold">
+-            {`${serviceConfig.serviceType} ${t('label.service')}`}
++            {`${
++              SERVICE_TYPE_WITH_DISPLAY_NAME.get(serviceConfig.serviceType) ??
++              serviceConfig.serviceType
++            } ${t('label.service')}`}
+           </Typography>
+         </div>
+       ) : (
+@@ -410,7 +414,9 @@ const AddServicePage = () => {
+               id: 'add-service',
+             },
+             {
+-              label: serviceConfig.serviceType,
++              label:
++                SERVICE_TYPE_WITH_DISPLAY_NAME.get(serviceConfig.serviceType) ??
++                serviceConfig.serviceType,
+               id: serviceConfig.serviceType,
+             },
+           ]

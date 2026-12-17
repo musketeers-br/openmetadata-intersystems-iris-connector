@@ -1,0 +1,12 @@
+diff --git a/openmetadata-ui/src/main/resources/ui/src/constants/ServiceType.constant.ts b/openmetadata-ui/src/main/resources/ui/src/constants/ServiceType.constant.ts
+index a428110e..6e79c8ee 100644
+--- a/openmetadata-ui/src/main/resources/ui/src/constants/ServiceType.constant.ts
++++ b/openmetadata-ui/src/main/resources/ui/src/constants/ServiceType.constant.ts
+@@ -356,6 +356,7 @@ export const SERVICE_TYPE_WITH_DISPLAY_NAME = new Map<string, string>([
+   [DatabaseServiceType.SapERP, 'SAP ERP'],
+   [DatabaseServiceType.SapHana, 'SAP HANA'],
+   [DatabaseServiceType.UnityCatalog, 'Unity Catalog'],
++  [DatabaseServiceType.Iris, 'InterSystems Iris'],
+   [PipelineServiceType.DataFactory, 'Data Factory'],
+   [PipelineServiceType.DBTCloud, 'DBT Cloud'],
+   [PipelineServiceType.OpenLineage, 'Open Lineage'],

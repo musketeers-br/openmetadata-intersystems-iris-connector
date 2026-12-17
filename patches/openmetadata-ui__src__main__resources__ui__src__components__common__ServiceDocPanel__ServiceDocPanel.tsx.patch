@@ -1,0 +1,46 @@
+diff --git a/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx b/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
+index 3ff60048..2559b940 100644
+--- a/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
++++ b/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
+@@ -34,7 +34,10 @@ import {
+   ENDS_WITH_NUMBER_REGEX,
+   ONEOF_ANYOF_ALLOF_REGEX,
+ } from '../../../constants/regex.constants';
+-import { OPTIONAL_SCOPE_PROPERTIES } from '../../../constants/ServiceType.constant';
++import {
++  OPTIONAL_SCOPE_PROPERTIES,
++  SERVICE_TYPE_WITH_DISPLAY_NAME,
++} from '../../../constants/ServiceType.constant';
+ import { PipelineType } from '../../../generated/entity/services/ingestionPipelines/ingestionPipeline';
+ import { fetchMarkdownFile } from '../../../rest/miscAPI';
+ import { getServiceLogo } from '../../../utils/EntityDisplayUtils';
+@@ -447,10 +450,14 @@ const getMarkdownHeading = (markdown: string) =>
+ const stripLeadingMarkdownHeading = (markdown: string) =>
+   markdown.replace(/^#{1,6}\s+.+\n?/m, '').trim();
+ 
+-const getServiceTypeDisplay = (serviceType: string, serviceLabel: string) =>
+-  serviceType.endsWith('Service')
+-    ? startCase(serviceType)
+-    : `${startCase(serviceType)} ${serviceLabel}`;
++const getServiceTypeDisplay = (serviceType: string, serviceLabel: string) => {
++  const typeName =
++    SERVICE_TYPE_WITH_DISPLAY_NAME.get(serviceType) ?? startCase(serviceType);
++
++  return serviceType.endsWith('Service')
++    ? typeName
++    : `${typeName} ${serviceLabel}`;
++};
+ 
+ const MarkdownBlock = ({
+   markdown,
+@@ -881,7 +888,9 @@ const ServiceDocPanel: FC<ServiceDocPanelProp> = ({
+               {getServiceLogo(serviceName, 'focused-service-docs-logo')}
+             </div>
+             <div className="focused-service-docs-title-wrap">
+-              <div className="focused-service-docs-title">{serviceName}</div>
++              <div className="focused-service-docs-title">
++                {SERVICE_TYPE_WITH_DISPLAY_NAME.get(serviceName) ?? serviceName}
++              </div>
+               <div className="focused-service-docs-subtitle">
+                 {getServiceTypeDisplay(serviceType, t('label.service'))}
+               </div>

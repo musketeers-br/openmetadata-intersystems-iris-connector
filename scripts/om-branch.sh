@@ -121,7 +121,7 @@ reset_to_base || die 3 "the base cannot be checked out again: $BASE_INPUT"
 # --- edits -------------------------------------------------------------------------------------------------------
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-SOURCES=(overlay patches scripts/om-export-always)
+SOURCES=(overlay patches scripts/om-export-always scripts/om-demo-only-patches)
 git cat-file -e "$REPO_COMMIT:patches-upstream" 2>/dev/null && SOURCES+=(patches-upstream)
 git archive "$REPO_COMMIT" "${SOURCES[@]}" | tar -x -C "$TMP" || die 1 "cannot read overlay/ and patches/ from $REPO_COMMIT"
 lines ALWAYS < <(grep -vE '^[[:space:]]*(#|$)' "$TMP/scripts/om-export-always")
@@ -154,6 +154,10 @@ for patch in "$TMP"/patches/*.patch; do
   name="$(basename "$patch")"
   target="$(sed -n 's#^diff --git a/\(.*\) b/.*#\1#p' "$patch" | head -1)"
   [ -n "$target" ] || fail_edit "(unknown file)" "$name"
+  if grep -qxF "$name" "$TMP/scripts/om-demo-only-patches"; then
+    APPLIED+=("\`$name\`: not applied; it is demo only (\`scripts/om-demo-only-patches\`)")
+    continue
+  fi
   if [ "$target" = "ingestion/uv.lock" ]; then
     APPLIED+=("\`$name\`: not applied; \`ingestion/uv.lock\` is regenerated with \`uv lock\`")
     continue

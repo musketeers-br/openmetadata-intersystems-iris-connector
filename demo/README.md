@@ -94,7 +94,7 @@ the menu names below are the English ones (switch with the language selector at 
 ### 4. Create the IRIS service, and see the help panel
 
 1. Go to **Settings → Services → Databases → Add New Service**, type `iris` in the connector search, and click
-   **Iris**. The connection form opens.
+   **InterSystems Iris**. The connection form opens.
 2. Name the service `iris_demo` (**Service Name**). The workflow files in this demo use that name.
 3. Fill the connection. Click each field and read the panel on the right; it explains the field:
    - **Username**: `omd_reader`
