@@ -16,7 +16,7 @@ README never disagree.
 | Install steps, with the optional extra and its terms | below | [ ] |
 | Licence | below | [ ] |
 | Repository, docs and demo links | below | [ ] |
-| Screen recording | the demo recording (a link, once it exists) | [ ] |
+| Screen recording | [the demo walkthrough](https://youtu.be/rUEN6D7BZRc) | [ ] |
 | Least-privilege grants | below | [ ] |
 | Known gaps, by link | below | [ ] |
 | Where to report a problem | below | [ ] |
