@@ -1,5 +1,5 @@
 diff --git a/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx b/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
-index 3ff60048..fbb8591e 100644
+index 3ff60048..2559b940 100644
 --- a/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
 +++ b/openmetadata-ui/src/main/resources/ui/src/components/common/ServiceDocPanel/ServiceDocPanel.tsx
 @@ -34,7 +34,10 @@ import {
@@ -33,3 +33,14 @@ index 3ff60048..fbb8591e 100644
  
  const MarkdownBlock = ({
    markdown,
+@@ -881,7 +888,9 @@ const ServiceDocPanel: FC<ServiceDocPanelProp> = ({
+               {getServiceLogo(serviceName, 'focused-service-docs-logo')}
+             </div>
+             <div className="focused-service-docs-title-wrap">
+-              <div className="focused-service-docs-title">{serviceName}</div>
++              <div className="focused-service-docs-title">
++                {SERVICE_TYPE_WITH_DISPLAY_NAME.get(serviceName) ?? serviceName}
++              </div>
+               <div className="focused-service-docs-subtitle">
+                 {getServiceTypeDisplay(serviceType, t('label.service'))}
+               </div>
