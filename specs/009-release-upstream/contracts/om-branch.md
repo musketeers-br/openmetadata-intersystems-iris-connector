@@ -52,8 +52,8 @@ any file outside the table. The connector docs page is not in this branch (resea
 
 Demo-only patches: `scripts/om-demo-only-patches` lists patches that stay in `patches/` (so `make om-import` and the demo image
 use them) but that `make om-branch` does not apply; the report names each one as "not applied; it is demo only". Today
-they are the three that show the name "InterSystems Iris" in the page title, the breadcrumb, the help panel header and
-the type filter, because they change how every connector name is displayed.
+they are the four that show the name "InterSystems Iris" in the page title, the breadcrumb, the help panel header and
+the type column, card and filter of the services list, because they change how every connector name is displayed.
 
 ## Exit codes
 

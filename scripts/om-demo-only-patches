@@ -1,7 +1,8 @@
 # Patches in patches/ that make om-import (and so the demo image) show the name "InterSystems Iris" in the page
-# title, the breadcrumb, the help panel header and the type filter of the services list. make om-branch does not
+# title, the breadcrumb, the help panel header, and the type column, card and filter of the services list. make om-branch does not
 # apply them: they change how every connector name is displayed in OpenMetadata's UI, so they are not part of the
 # upstream pull request. One patch file name per line.
 openmetadata-ui__src__main__resources__ui__src__pages__AddServicePage__AddServicePage.component.tsx.patch
 openmetadata-ui__src__main__resources__ui__src__components__common__ServiceDocPanel__ServiceDocPanel.tsx.patch
 openmetadata-ui__src__main__resources__ui__src__components__Settings__Services__Services.tsx.patch
+openmetadata-ui__src__main__resources__ui__src__components__Database__ColumnFilter__ColumnFilter.component.tsx.patch
