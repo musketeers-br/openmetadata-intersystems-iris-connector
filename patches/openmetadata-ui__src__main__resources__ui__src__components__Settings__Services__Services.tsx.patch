@@ -1,0 +1,21 @@
+diff --git a/openmetadata-ui/src/main/resources/ui/src/components/Settings/Services/Services.tsx b/openmetadata-ui/src/main/resources/ui/src/components/Settings/Services/Services.tsx
+index 910c41ad..52f70c2b 100644
+--- a/openmetadata-ui/src/main/resources/ui/src/components/Settings/Services/Services.tsx
++++ b/openmetadata-ui/src/main/resources/ui/src/components/Settings/Services/Services.tsx
+@@ -38,6 +38,7 @@ import {
+   getServiceEmptyStateConfig,
+   SERVICE_EMPTY_STATE_ICON_CLASS,
+ } from '../../../constants/ServiceEmptyState.constant';
++import { SERVICE_TYPE_WITH_DISPLAY_NAME } from '../../../constants/ServiceType.constant';
+ import { OPEN_METADATA } from '../../../constants/Services.constant';
+ import { TABLE_COLUMNS_KEYS } from '../../../constants/TableKeys.constants';
+ import { useAirflowStatus } from '../../../context/AirflowStatusProvider/AirflowStatusProvider';
+@@ -376,7 +377,7 @@ const Services = ({ serviceName }: ServicesProps) => {
+ 
+   const serviceTypeFilters = useMemo(() => {
+     return map(getServiceTypesFromServiceCategory(serviceName), (value) => ({
+-      text: startCase(value),
++      text: SERVICE_TYPE_WITH_DISPLAY_NAME.get(value) ?? startCase(value),
+       value,
+     }));
+   }, [serviceName]);

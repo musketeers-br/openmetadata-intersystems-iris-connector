@@ -29,7 +29,7 @@ The offline checks of items 5, 9 and 10 run in `pytest fixtures`, in every CI ce
 | The connection schema | `openmetadata-spec/.../connections/database/irisConnection.json`, and the `databaseService.json` patch | `test_connection.py`, `test_tls.py` (integration); the help panel check `fixtures/iris/test_help_panel.py` |
 | The test-connection definition | `openmetadata-service/.../testConnections/database/iris.json` | `test_connection.py` (the steps run against IRIS) |
 | The server's secrets converter | `IrisConnectionClassConverter.java`, and the `ClassConverterFactory.java` patch | OpenMetadata's own `NestedSecretConverterCoverageTest` (openmetadata-service), which checks every connection schema whose secrets sit behind a `oneOf`. Run on 2026-12-14 on the `make om-branch` output `e4345fc` (OpenMetadata `main` at `295c81d`): 2 tests pass. With the IRIS entry taken out of `ClassConverterFactory`, it fails and names `IrisConnection.authType` and `IrisConnection.sslConfig`, so it does cover this converter |
-| The UI registration (icon, service type, help panel) | the three `openmetadata-ui` patches, the icon and `Iris.md` | `fixtures/iris/test_help_panel.py`; the recording of item 4 |
+| The UI registration (icon, service type, help panel) | the `openmetadata-ui` patches (the registration and the card and explore name "InterSystems Iris"), the icon and `Iris.md` | `fixtures/iris/test_help_panel.py`; the recording of item 4 |
 | The profiler's registry and median | `ingestion__src__metadata__profiler__orm__*.patch` | `test_iris_median.py`, `test_profiler.py`, `test_sampling.py` |
 | The `iris` extra | `ingestion__setup.py.patch` and `ingestion__uv.lock.patch` | `test_licences.py` |
 
