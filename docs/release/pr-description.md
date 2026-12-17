@@ -1,16 +1,37 @@
 # Pull request description
 
-The text of the pull request against `open-metadata/OpenMetadata`. Copy everything below the line. The links to
-the gap report are absolute because the report is not part of OpenMetadata's tree. The repository's own
-[checklist](pre-open-checklist.md) must be complete before this is posted.
+The text of the pull request against `open-metadata/OpenMetadata`. Copy everything below the line. It follows the
+order of OpenMetadata's `.github/pull_request_template.md`. The links to the gap report are absolute because the
+report is not part of OpenMetadata's tree. The repository's own [checklist](pre-open-checklist.md) must be complete
+before this is posted.
+
+Before you open it:
+
+- **Open the pull request as a Draft and keep it a Draft until the screen recording is uploaded.** OpenMetadata
+  requires a GitHub-hosted video for a UI change; a link to another site does not replace it. Drag the `.mp4` into the
+  description where the marker `<!-- UPLOAD THE MP4 HERE -->` is, then remove the marker and mark the pull request
+  ready.
+- The issue, [#21743](https://github.com/open-metadata/OpenMetadata/issues/21743), must be in the **Shipping**
+  project with Status, Source, Priority, Domain and Release set. If you cannot set them, say so in the pull request.
+- Push only the branch `feature/iris-connector` (commit `38451bf`, built by `make om-branch` on OpenMetadata `main` at
+  `5769fe5`) to your fork. If `main` has moved, run `make om-branch` again and push the new commit; the text below
+  does not change.
+- GitHub holds the checks of a first pull request until a maintainer approves the workflow run. Ask in Slack
+  `#contributor` if it waits.
 
 ---
 
-## Add an InterSystems IRIS database connector
+**Title** (the title field, not the body): `Fixes 21743: Add an InterSystems IRIS database connector`
 
-References #21743. This adds the InterSystems IRIS connector; HealthConnect, which the issue also mentions, is out of scope.
+### Describe your changes:
 
-### What it adds
+Fixes #21743
+
+I added the InterSystems IRIS database connector, because the issue asks for IRIS support and there was no way to
+catalog, profile or trace the lineage of IRIS data in OpenMetadata. The issue also mentions HealthConnect. This pull
+request does not cover it. Whether the issue stays open for it is the maintainers' decision.
+
+What it adds:
 
 - **Metadata ingestion**: schemas, tables, views (with definitions and view lineage), columns, keys and descriptions.
   IRIS Namespaces map to databases and SQL schemas to schemas.
@@ -24,16 +45,27 @@ References #21743. This adds the InterSystems IRIS connector; HealthConnect, whi
 - **UI and TLS**: the connection form and its help panel, the service icon, and the TLS fields (CA, certificate, key)
   mapped to the driver.
 
-The change is the connection schema, the test-connection definition, the server's connection converter, the Python
-source under `ingestion/.../database/iris/`, the profiler registry and median hooks, the UI registration, and the
-`iris` extra.
+Supported versions: IRIS 2026.1 (extended maintenance), 2026.3 (continuous delivery) and the 2026.x preview. The
+connector was built and tested against OpenMetadata 2.1.1, and this branch is built on `main` at `5769fe5`.
 
-### The driver is an optional extra
+#
+### Type of change:
 
-The connector uses InterSystems' official driver (`intersystems-irispython`) and SQLAlchemy dialect
-(`sqlalchemy-intersystems-iris`). Both are under InterSystems' own terms, which are not an open-source licence, so
-they enter only through the optional `iris` plugin entry of `ingestion/setup.py` (`pip install "openmetadata-ingestion[iris]"`).
-They are never vendored and are not a core dependency. Python files carry OpenMetadata's header.
+- [x] New feature
+
+#
+### High-level design:
+
+The connector is an in-tree source on `CommonDbSourceService`, like the other SQLAlchemy database connectors. The
+change is the connection schema, the test-connection definition, the server's connection converter, the Python source
+under `ingestion/.../database/iris/`, the profiler registry and median hooks, the UI registration, and the `iris`
+extra. The rest of the diff is generated from the schema (UI files and Python models).
+
+**The driver is an optional extra.** The connector uses InterSystems' official driver (`intersystems-irispython`) and
+SQLAlchemy dialect (`sqlalchemy-intersystems-iris`). Both are under InterSystems' own terms, which are not an
+open-source licence, so they enter only through the optional `iris` plugin entry of `ingestion/setup.py`
+(`pip install "openmetadata-ingestion[iris]"`). They are never vendored and are not a core dependency. Python files
+carry OpenMetadata's header.
 
 Like `hdbcli` and `teradatasql`, which are also under their vendors' own terms, the driver also lands in the `all`,
 `all-dev-env` and `slim` extras, because `setup.py` builds those from every plugin that is not on its exclusion
@@ -41,26 +73,108 @@ lists. OpenMetadata's own test environments install `all`, so this keeps the con
 If you prefer `iris` on those lists, as `db2` is, say so and we will change it; the connector then stops with a
 message that names the missing extra.
 
-### The service icon
+**Alternative considered:** a custom connector kept outside OpenMetadata. It has no dedicated UI form, no IRIS icon
+and no typed Test Connection, so it was not chosen.
 
-The service icon (`service-icon-iris.svg`) is the InterSystems mark, a trademark of InterSystems that Apache-2.0 does not
-cover; `service-icon-iris.LICENSE.md` next to it says so. If you would rather ship a neutral icon, say so and we will
-replace it.
+**Compatibility:** the change only adds. It adds one service type (`Iris`) to the database service schema, one
+connection schema, and one entry to the server's secret converters. No existing type changes.
 
-### Supported versions
+**The service icon.** The service icon (`service-icon-iris.svg`) is the InterSystems mark, a trademark of InterSystems
+that Apache-2.0 does not cover; `service-icon-iris.LICENSE.md` next to it says so. If you would rather ship a neutral
+icon, say so and we will replace it.
 
-OpenMetadata 2.1.1. IRIS 2026.1 (extended maintenance), 2026.3 (continuous delivery) and the 2026.x preview.
+#
+### Tests:
 
-### How it was tested
+#### Which test layer and why
 
-- Unit tests under `ingestion/tests/unit/topology/database/test_iris*.py`, with no IRIS.
-- Integration tests under `ingestion/tests/integration/iris/`, against IRIS Community containers loaded with one shared
-  fixture set, on every release track (`latest-em`, `latest-cd`, `latest-preview`) with three logins: an
-  administrator, a `SELECT`-only reader, and a reader with the class-dictionary grant. That is nine cells per run.
-- The metadata, profiler, data-quality, dbt-lineage and TLS paths are each exercised end to end.
-- A local demo (OpenMetadata with a sample IRIS) walks through the help panel, Test connection, ingestion, profiling
-  and dbt lineage: [demo](https://github.com/musketeers-br/openmetadata-intersystems-iris-connector/blob/main/demo/README.md).
-  A screen recording of it: https://youtu.be/rUEN6D7BZRc.
+Unit tests for the connector's own logic, which need no IRIS. Integration tests against real IRIS for what only IRIS
+can answer: the type map, the sampler, the profiler, the data-quality tests, the dbt lineage and TLS. For the server's
+secret masking, OpenMetadata's own `NestedSecretConverterCoverageTest`.
+
+#### Use cases covered
+
+- A user adds an IRIS service from the UI, runs Test connection, ingests metadata, profiles tables and runs data
+  quality tests.
+- A login with only `SELECT` on a schema catalogs it; a missing optional grant gives a warning, not a failure.
+- A wrong password, host, port or Namespace fails Test connection on the access step.
+- The service's password comes back masked from the API.
+- dbt lineage is read through OpenMetadata's dbt ingestion.
+
+#### Unit tests
+
+- [x] I added unit tests for the new logic.
+- Files: `ingestion/tests/unit/topology/database/test_iris*.py` (11 files). On this branch: 236 passed.
+- Coverage on the changed classes was not measured.
+
+#### Backend integration tests
+
+- [ ] I added integration tests in `openmetadata-integration-tests/`. No: the only server change is the secrets
+  converter, covered by `NestedSecretConverterCoverageTest`, which I ran on this branch
+  (`mvn package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`): 2 tests, 0 failures.
+
+#### Ingestion integration tests
+
+- [x] I added ingestion integration tests for the connector: `ingestion/tests/integration/iris/`. They run against
+  IRIS Community containers loaded with one shared fixture set, on every release track (`latest-em`, `latest-cd`,
+  `latest-preview`) with three logins: an administrator, a `SELECT`-only reader, and a reader with the class-dictionary
+  grant. That is nine cells per run, and they are green in the connector's own repository.
+- [ ] I ran them against this branch's tree. No: they run in the connector's repository, on the overlay that builds
+  this branch. The merge queue runs `tests/integration/`.
+
+#### Playwright (UI) tests
+
+- [ ] I added Playwright tests. No. The UI change is a service registration, a form and a help panel; I checked it by
+  hand (below). I did not run the specs the impact map selects.
+
+#### Manual testing performed
+
+1. Started the demo of the connector's repository: `make demo-up`, then `make demo-seed` (a sample IRIS with fixture
+   data).
+2. Logged in, **Settings > Services > Databases > Add New Service**, chose **InterSystems Iris**, read the help panel,
+   and ran **Test Connection**. With the demo's least-privilege login, three of the four capability checks pass and the
+   optional `GetClassDictionary` shows a warning, because that login has no grant on the class dictionary; ingestion
+   works without it.
+3. Ran the metadata ingestion, the profiler and the dbt workflow of the demo. The metadata and dbt runs finish with no
+   errors. The profiler finishes with the two known stream-column errors ([GAP-017](https://github.com/musketeers-br/openmetadata-intersystems-iris-connector/blob/main/GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns)).
+4. Opened the service and the ingested tables: columns, `VECTOR` types, view lineage and dbt lineage.
+
+The step-by-step is in the
+[demo](https://github.com/musketeers-br/openmetadata-intersystems-iris-connector/blob/main/demo/README.md). The demo
+runs the connector in OpenMetadata 2.1.1 images built from the connector's repository, not this branch on `main`. The
+branch's own checks (`make om-branch`: generated files current, formats, licence headers, the connector's unit tests
+and `basedpyright`) all pass.
+
+#
+### UI screen recording:
+
+<!-- UPLOAD THE MP4 HERE -->
+
+- Recorded commit: `4beacb0` of the connector's repository (the demo's overlay and patches are the same as at the
+  last UI change).
+- Start: `make demo-up` (OpenMetadata, ingestion, Postgres, Elasticsearch and IRIS; all healthy before the
+  recording).
+- Sample data: `make demo-seed` (the demo's IRIS fixture schemas), then the metadata, profiler and dbt ingestions of
+  the demo.
+- Shown: Add New Service and the InterSystems Iris card, the connection form and help panel, Test Connection, the
+  ingestion, the ingested tables, and the dbt lineage.
+- The same recording is also on YouTube: https://youtu.be/rUEN6D7BZRc.
+
+#
+### Checklist:
+
+- [x] I have read **CONTRIBUTING.md** (the pre-review gate) and the contributor docs.
+- [x] My PR title is `Fixes <issue-number>: <short explanation>`.
+- [x] My PR is linked to a GitHub issue via `Fixes #<issue-number>` above.
+- [ ] I have commented on my code, particularly in hard-to-understand areas. Not claimed.
+- [x] For JSON Schema changes: no migration scripts. The change only adds a service type (an enum value and a `oneOf`
+  reference in `databaseService.json`) and one new connection schema; I checked the branch's diff, which has no
+  migration or bootstrap file.
+- [ ] For a UI feature: a GitHub-hosted recording with build and health evidence. The recording is above once the
+  `.mp4` is uploaded; until then this stays unticked and the pull request stays a Draft.
+- [x] I have added tests (unit and ingestion integration) and listed them above. No Playwright test.
+- [ ] Self-review against `REVIEW.md`. Not done.
+- [ ] Decision check. Not done; the open points are the extras lists and the icon, both named above for you to decide.
 
 ### Known gaps
 
@@ -81,7 +195,8 @@ Each gap is in IRIS, its driver, its dialect or the dbt adapter, has a reproduct
 
 - The repository above is where the connector is developed, as an overlay on a pinned OpenMetadata release. This pull
   request is built from it with one command, so a change you ask for is made there and the branch is rebuilt.
-- GitHub may hold the checks of this pull request until a maintainer approves the workflow run, as it does for
-  first-time contributors.
+- The Python check `check_ruff_suppressions.py` (the G004 logging-debt guard) is red on `main` itself, with the same
+  331 findings before and after this change and none in the connector's files. If `py-checkstyle` reports it, that is
+  why.
 - The connector's user page is not in this pull request. The help panel is. We would like to know where the page
   should go.

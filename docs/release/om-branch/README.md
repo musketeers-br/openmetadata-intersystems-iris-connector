@@ -14,6 +14,13 @@ The runs were on Linux (WSL2, Ubuntu 24.04, bash 5.2, Docker 29.10.1, Python 3.1
 3.2, the one macOS ships, but it was not run on bash 3.2 here. Pull request #35 records a complete run on macOS's
 bash 3.2.57 from the same commit `4bcbc7d`, on OpenMetadata `main` at `bd23b28`: exit 0, every check passed.
 
+## Run 3, 2026-12-17
+
+[Run 3](report-3.md) is the run on the merged `main`: this repository's `4beacb0` on OpenMetadata `main` at `5769fe5`,
+exit 0, every check passed, branch commit `38451bf`, tree `331a04f024c506948ca320daaff75dded4eabec3`. The base moved
+to Node 26 and Yarn 4, and its Python logging-debt guard is red on the base itself; check 2 judges that guard against
+the base (see the contract).
+
 ## Acceptance checklist
 
 | Item | Result |
