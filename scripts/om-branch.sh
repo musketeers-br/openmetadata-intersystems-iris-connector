@@ -229,6 +229,37 @@ record 1 "$([ $rc = 0 ] && echo PASS || echo FAIL)" "$(printf '%s\n' "$out" | ta
 say "check 2: formats (Python, Java, UI) ..."
 py_rc=0; java_rc=0; ui_rc=0
 (cd "$ABS/ingestion" && make py_format_check) >"$LOGS/py-format.log" 2>&1 || py_rc=1
+PY_NOTE=""
+# `make py_format_check` is `ruff check`, then the logging-debt guard (check_ruff_suppressions.py), then `ruff format
+# --check`, and it stops at the first failure. The guard can be red on the base itself (its baseline goes stale as main
+# moves). When ruff check passed and the only failure is the guard, the guard is judged against the untouched base: the
+# branch must add no finding (findings compared by file and message, not by line), and `ruff format --check` then runs on
+# the Python files the branch adds or changes, which the stopped session never reached.
+if [ "$py_rc" = 1 ] && grep -q "All checks passed!" "$LOGS/py-format.log" \
+  && grep -q "^ingestion/.*: G004 " "$LOGS/py-format.log"; then
+  STYLE_BIN="$ABS/ingestion/.nox/style/bin"
+  BASE_WT="$ABS/.om-branch/base-worktree"
+  G worktree remove --force "$BASE_WT" >/dev/null 2>&1; rm -rf "$BASE_WT"
+  norm() { sed -n 's/^\(ingestion\/[^:]*\):[0-9]*: \(.*\)$/\1: \2/p' | sort; }
+  if G worktree add -q --detach "$BASE_WT" "$BASE" >>"$LOGS/py-guard.log" 2>&1 \
+    && (cd "$BASE_WT/ingestion" && "$STYLE_BIN/python" scripts/check_ruff_suppressions.py --check) >"$LOGS/py-guard-base.log" 2>&1; [ -s "$LOGS/py-guard-base.log" ]; then
+    norm <"$LOGS/py-guard-base.log" >"$LOGS/py-guard-base.txt"
+    norm <"$LOGS/py-format.log" >"$LOGS/py-guard-branch.txt"
+    comm -13 "$LOGS/py-guard-base.txt" "$LOGS/py-guard-branch.txt" >"$LOGS/py-guard-new.txt"
+    PY_FILES="$(G diff --name-only --diff-filter=AM "$BASE" HEAD -- 'ingestion/*.py')"
+    fmt_rc=0
+    if [ -n "$PY_FILES" ]; then
+      (cd "$ABS" && printf '%s\n' "$PY_FILES" | xargs "$STYLE_BIN/ruff" format --check --config ingestion/pyproject.toml) >"$LOGS/py-format-files.log" 2>&1 || fmt_rc=1
+    fi
+    if [ ! -s "$LOGS/py-guard-new.txt" ] && [ "$fmt_rc" = 0 ]; then
+      py_rc=0
+      PY_NOTE=" (the logging-debt guard is red on the base too: $(wc -l <"$LOGS/py-guard-base.txt" | tr -d ' ') findings on the base, $(wc -l <"$LOGS/py-guard-branch.txt" | tr -d ' ') on the branch, none added by the branch; \`ruff format --check\` on the branch's Python files passes)"
+    else
+      PY_NOTE=" (the guard finds $(wc -l <"$LOGS/py-guard-new.txt" | tr -d ' ') finding(s) the base does not have, or \`ruff format --check\` fails: logs \`py-guard-new.txt\`, \`py-format-files.log\`)"
+    fi
+    G worktree remove --force "$BASE_WT" >/dev/null 2>&1; rm -rf "$BASE_WT"
+  fi
+fi
 docker run --rm -v "$ABS:/om" -v om-iris-m2:/root/.m2 -w /om "$MAVEN_IMAGE" bash -c '
   git config --global --add safe.directory /om
   mvn -B -ntp spotless:check -pl openmetadata-service; rc=$?
@@ -241,6 +272,7 @@ for target in ${PATCHED[@]+"${PATCHED[@]}"}; do
 done
 docker run --rm -e HOST_IDS="$(id -u):$(id -g)" -v "$ABS:/om" -w "/om/$UI" "$NODE_IMAGE" bash -c '
   rc=0
+  command -v yarn >/dev/null || npm install -g --silent yarn@1.22.22
   yarn lint:base "$@" || rc=1
   yarn pretty:base --check "$@" || rc=1
   yarn license-header-check || rc=1
@@ -248,7 +280,7 @@ docker run --rm -e HOST_IDS="$(id -u):$(id -g)" -v "$ABS:/om" -w "/om/$UI" "$NOD
   exit $rc' ui-checks ${UI_FILES[@]+"${UI_FILES[@]}"} >"$LOGS/ui-format.log" 2>&1 || ui_rc=1
 status() { [ "$1" = 0 ] && echo PASS || echo FAIL; }
 record 2 "$([ $((py_rc + java_rc + ui_rc)) = 0 ] && echo PASS || echo FAIL)" \
-  "- Python (\`make py_format_check\`): $(status $py_rc) (log \`.om-branch/logs/py-format.log\`)
+  "- Python (\`make py_format_check\`): $(status $py_rc)$PY_NOTE (log \`.om-branch/logs/py-format.log\`)
 - Java (\`spotless:check\`, openmetadata-service): $(status $java_rc) (log \`.om-branch/logs/java-format.log\`)
 - UI (\`lint:base\`, \`pretty:base --check\` on ${#UI_FILES[@]} file(s), \`license-header-check\`): $(status $ui_rc) (log \`.om-branch/logs/ui-format.log\`)"
 
