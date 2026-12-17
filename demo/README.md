@@ -222,9 +222,7 @@ Expected: `0` (also for `iris-demo-openmetadata-server` and `iris-demo-ingestion
 
 ## Walkthrough video
 
-<!-- VIDEO-LINK: 3–5 minutes, recorded after the timed dry run (T022, T023). Replace this line with the link. -->
-
-Link: _not recorded yet_.
+Link: [InterSystems IRIS connector for OpenMetadata, demo walkthrough](https://youtu.be/rUEN6D7BZRc).
 
 ## Tear down
 
