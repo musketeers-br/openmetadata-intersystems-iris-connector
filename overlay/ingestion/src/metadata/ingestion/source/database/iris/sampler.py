@@ -86,7 +86,12 @@ class IrisSampler(SQASampler):
             self.sample_config = self.sample_config.model_copy(update={"randomizedSample": False})
 
     def _check_percentage(self) -> None:
-        """Percentage sampling below 100% needs a random function: skip the table, with one warning per run."""
+        """
+        Percentage sampling below 100% needs a random function: skip the table, with one warning per run.
+        A table whose profile query supplies the rows is never skipped.
+        """
+        if self.sample_query:
+            return  # the base sampler reads the rows from the query and never applies a percentage
         static = self._resolve_sample_config
         if (
             static is not None

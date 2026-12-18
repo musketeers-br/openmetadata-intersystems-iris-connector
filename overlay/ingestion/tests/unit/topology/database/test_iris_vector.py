@@ -15,6 +15,7 @@ ARRAY of their element type from one read of %Dictionary.CompiledProperty per ru
 No IRIS and no OpenMetadata server needed.
 """
 
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -400,3 +401,93 @@ def test_native_vector_columns_skip_the_dictionary_and_give_no_hint():
     assert columns[0]["system_data_type"] == "VECTOR(DOUBLE, 3)"
     assert connection.dictionary_reads == 0
     assert source.status.warnings == []
+
+
+# --- one complete cache for every worker ---
+
+WAIT = 5  # seconds; a bound for the waits, never a pause the test depends on
+
+
+class _HeldConnection(_Connection):
+    """Holds the dictionary read until the test releases it, so a second worker can arrive during it."""
+
+    def __init__(self, vectors=(), fail=None, on_read=None):
+        super().__init__(vectors, fail=fail)
+        self.reading, self.release, self.on_read = threading.Event(), threading.Event(), on_read
+
+    def execute(self, statement, params=None):
+        if str(statement) == IRIS_VECTOR_COLUMNS:
+            if self.on_read:
+                self.on_read()
+            self.reading.set()
+            assert self.release.wait(WAIT), "the test never released the dictionary read"
+        return super().execute(statement, params)
+
+
+class _RecordingLock:
+    """A lock that tells the test when a second worker found it taken."""
+
+    def __init__(self, contended):
+        self._lock, self._contended = threading.Lock(), contended
+
+    def __enter__(self):
+        if not self._lock.acquire(blocking=False):
+            self._contended.set()
+            self._lock.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        self._lock.release()
+
+
+def _two_workers(source, connection):
+    """Worker A starts the dictionary read and is held in it; worker B asks for the columns meanwhile."""
+    contended, results = threading.Event(), {}
+    vars(source)["_vector_lock"] = _RecordingLock(contended)
+
+    def work(name):
+        results[name] = source._vector_columns()
+        if name == "B":
+            contended.set()  # B came back without waiting: nothing held it
+
+    workers = [threading.Thread(target=work, args=(name,)) for name in "AB"]
+    workers[0].start()
+    assert connection.reading.wait(WAIT), "worker A never reached the dictionary read"
+    workers[1].start()
+    assert contended.wait(WAIT), "worker B neither waited nor returned"
+    connection.release.set()
+    for worker in workers:
+        worker.join(WAIT)
+        assert not worker.is_alive()
+    return results
+
+
+def test_a_second_worker_waits_for_the_dictionary_read_and_gets_the_rows():
+    connection = _HeldConnection(EMBEDDING)
+    results = _two_workers(_source(connection), connection)
+    expected = {("AI", "Embedding", "Vec"): "DATATYPE,DOUBLE,LEN,3", ("AI", "Embedding", "Vec4"): "DATATYPE,INT,LEN,4",
+                ("AI", "Embedding", "vec_low"): "DATATYPE,FLOAT,LEN,2"}  # fmt: skip
+    assert results["A"] == expected
+    assert results["B"] == expected
+    assert connection.dictionary_reads == 1
+
+
+def test_no_cache_is_visible_while_the_read_is_in_progress():
+    seen = []
+    source = _source(None)
+    connection = _HeldConnection(EMBEDDING, on_read=lambda: seen.append("_vector_cache" in vars(source)))
+    connection.release.set()
+    source._connection_map = {1: connection}
+    rows = source._vector_columns()
+    assert seen == [False]
+    assert vars(source)["_vector_cache"] == rows
+    assert len(rows) == 3
+
+
+def test_a_failing_read_under_two_workers_gives_one_attempt_and_one_hint():
+    connection = _HeldConnection(fail=_db_error(REFUSED))
+    source = _source(connection)
+    results = _two_workers(source, connection)
+    assert results == {"A": {}, "B": {}}
+    assert connection.dictionary_reads == 1
+    assert len(_grants(source)) == 1

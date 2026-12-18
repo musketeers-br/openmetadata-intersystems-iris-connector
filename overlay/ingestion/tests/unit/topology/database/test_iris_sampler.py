@@ -53,7 +53,7 @@ class Client:
         return SimpleNamespace(name=SimpleNamespace(root=self.names[str(getattr(entity_id, "root", entity_id))]))
 
 
-def _sampler(client, name="Patient", kind=None, amount=None, randomized=False) -> IrisSampler:
+def _sampler(client, name="Patient", kind=None, amount=None, randomized=False, sample_query=None) -> IrisSampler:
     schema_id, db_id = uuid.uuid4(), uuid.uuid4()
     client.names[str(schema_id)], client.names[str(db_id)] = "Clinic", "USER"
     table = Table(
@@ -78,7 +78,7 @@ def _sampler(client, name="Patient", kind=None, amount=None, randomized=False) -
         ),
         ometa_client=client,
         entity=table,
-        config=DatabaseSamplerConfig(sample_config=sample_config),
+        config=DatabaseSamplerConfig(sample_config=sample_config, sample_query=sample_query),
     )
 
 
@@ -156,6 +156,33 @@ def test_percentage_100_is_the_whole_table(status):
     randomized = _sampler(Client(), kind=ProfileSampleType.PERCENTAGE, amount=100, randomized=True)
     assert randomized.get_dataset() is randomized.raw_dataset
     assert len(_warnings(status)) == 1
+
+
+def test_a_profile_query_is_sampled_through_the_query_even_with_a_percentage_below_100(status, monkeypatch):
+    sentinel = object()
+    monkeypatch.setattr(IrisSampler, "_rdn_sample_from_user_query", lambda self: sentinel)
+    sampler = _sampler(
+        Client(), kind=ProfileSampleType.PERCENTAGE, amount=50, sample_query="SELECT * FROM Clinic.Patient"
+    )
+    assert sampler.get_dataset() is sentinel
+    assert _warnings(status) == []
+
+
+@pytest.mark.parametrize("sample_query", [None, ""])
+def test_without_a_profile_query_the_percentage_still_skips_the_table(sample_query, status):
+    client = Client()
+    for name in ("Patient", "Encounter"):
+        with pytest.raises(IrisSamplingSkippedError, match=f"iris_test.USER.Clinic.{name} was not profiled"):
+            _sampler(client, name, ProfileSampleType.PERCENTAGE, 50, sample_query=sample_query)
+    assert len(_warnings(status)) == 1
+
+
+def test_a_profile_query_with_a_row_count_sample_changes_nothing(status, monkeypatch):
+    sentinel = object()
+    monkeypatch.setattr(IrisSampler, "_rdn_sample_from_user_query", lambda self: sentinel)
+    sampler = _sampler(Client(), kind=ProfileSampleType.ROWS, amount=10, sample_query="SELECT * FROM Clinic.Patient")
+    assert sampler.get_dataset() is sentinel
+    assert _warnings(status) == []
 
 
 def test_skips_are_skippable_for_the_sample_data_step():

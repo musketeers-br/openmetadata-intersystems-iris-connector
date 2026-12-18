@@ -1,10 +1,10 @@
 # IRIS access gaps and unsupported features are warnings, never failures
 
 - **Status:** Accepted
-- **Revisions:** v1 2026-12-17 (initial)
+- **Revisions:** v1 2026-12-17 (initial); v2 2026-12-18 (a custom profile query is exempt from the percentage skip)
 - **Deciders:** The connector's authors
 - **Guard:** `test_iris_access_guard.py` (no silent handler in the package), `test_iris.py`, `test_iris_sampler.py`,
-  `test_iris_types.py`, `test_iris_vector.py`
+  `test_iris_types.py`, `test_iris_vector.py` (the sampler tests for the profile query are the guard of the v2 amendment)
 - **Related:** [OpenMetadata #21743](https://github.com/open-metadata/OpenMetadata/issues/21743)
 
 ## Context
@@ -30,3 +30,9 @@ substitute, and the connector does not emulate a random function.
 - A least-privilege login ingests what it can read, and the status lists what it could not.
 - Objects the login holds no privilege on are not listed by IRIS, so the connector cannot report them.
 - A new kind of unsupported feature gets a prefix, a warning and a test, not a catch-all `except`.
+
+## Amendment (v2, 2026-12-18)
+
+A table whose profile query supplies the rows is not skipped for a percentage below 100, and no warning is recorded for
+it. The base sampler reads the rows from the query and never applies the percentage, so the rule above applies only
+when no profile query is set.

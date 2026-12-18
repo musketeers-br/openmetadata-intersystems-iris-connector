@@ -79,7 +79,7 @@ Set the profiler's `threadCount` to 5 or less. Without it, the profiler opens up
 runs out of licenses (`Unable to allocate a license`), which loses metrics.
 
 **Sampling.** A percentage below 100 skips the whole table, so a service-level percentage default profiles
-nothing on IRIS. Use a row count instead. A randomized row count runs unrandomized (the first `n` rows, one
+nothing on IRIS, unless the table's profile query supplies the rows. Use a row count instead. A randomized row count runs unrandomized (the first `n` rows, one
 warning per run) ([GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql)).
 
 | Metric or test | IRIS |
