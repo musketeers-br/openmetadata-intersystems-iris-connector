@@ -30,7 +30,7 @@ Decisions for spec 011. Nothing here cites private correspondence. Open items ar
      event (so it knows B either blocked or returned), then releases A, joins both, and asserts B's result equals the rows and
      the connection saw exactly one `execute`. Before the fix B returns the empty dict, so the assertion fails; after it B waited.
   2. `no cache is visible while the read is in progress` (**fails before the fix**): inside the fake `execute`, assert
-     `"_vector_cache" not in vars(source)`; after the call assert it holds the rows.
+     `"_vector_cache" not in vars(source)`; once it returns, assert it holds the rows.
   3. `a failing read under two workers gives one attempt and one hint` (guards unchanged behavior; passes before and after):
      the same interleaving with an `execute` that raises a database error; one attempt, one `IRIS-VECTOR-GRANT` warning, both
      results empty.
