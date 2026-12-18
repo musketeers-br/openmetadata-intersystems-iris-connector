@@ -131,3 +131,35 @@ Risks:
 - R4 citation rewrite: code-only. Unit tests `236 passed`, same 236 test ids as the baseline. Python syntax-tree comparison (HEAD overlay vs `.om`, docstrings dropped, forbidden-token strings masked): 41 files, 3 with differences, exactly the reworded strings (`types.py` type-table note, `seed.py` VERSION_HISTORY, `test_iris.py` assertion message). `fixtures/iris/test_upstream_citations.py` passes on the tree.
 - R5 masking: `NestedSecretConverterCoverageTest` with the nested `IrisConnection` entry: 1 test run in the filtered class, 0 failures, BUILD SUCCESS (`mvn package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`). Negative control (entry removed): FAILURE, "[IrisConnection.authType, IrisConnection.sslConfig]" named; entry restored, `git diff` of openmetadata-service shows only the 8 added lines.
 - R6: PR open-metadata/OpenMetadata#40929 was still OPEN, draft, head `38451bf` at the start.
+
+### R7 result: self-review of the branch's final diff (2026-12-18)
+
+Branch `feature/iris-connector` `f4d688c` (tree `d5bf648`) on OpenMetadata `main` at `c4a1c86`; `REVIEW.md` read from that
+tree. The diff has 86 files (10,044 added, 80 removed); 20 are generated UI files. Read for each rule of the file, by
+the sections that can apply to a connector.
+
+| Rule (REVIEW.md) | Applies | Verdict | Fix or reason |
+|---|---|---|---|
+| Decision records: omission (a durable rule with no record) | yes | green | six records state the driver rule, the schema filter, the Namespace, the warnings, the dialect state and the type table |
+| Decision records: contradiction (a line undoes an Accepted record) | yes | green | the records are new; no existing record is cited or undone |
+| Decision records: format and `ADR:<date>-<slug>` citations | yes | green | every citation resolves to a file of the diff (`test_upstream_citations.py` in the development repository) |
+| A comment, ADR or description claim the code does not keep | yes | green | each record's Guard names a test that exists; the description's converter line matches the diff |
+| Comments are not a fix (words such as "not supported yet", "for now", "TODO", "best effort") | yes | green | none in the added Python, Java or records |
+| Comment narration (PR numbers, thread ids, line-number citations) | yes | green | only the issue link `#21743` in the records' Related field, which is a real reference |
+| Fix lint instead of suppressing it (a suppression carries `-- reason`) | yes | nit | 3 suppressions have no reason text: the `pylint: disable` on the late import in `connection.py` and two `type: ignore[override]` in `metadata.py`. Adding the reason is comment-only; deferred to the next rebuild, since after a first review only red findings are posted |
+| A test that cannot fail (`assertThrows(Exception)` shape) | yes | nit | `pytest.raises(Exception)` in `test_tls_fixture.py:143` is a cleanup step that only needs the connect to fail; it carries its reason. No change |
+| Authorization, masking and trust (secrets behind a `oneOf`) | yes | green | nested `IrisConnection` entry in `ClassConverterFactory`; `NestedSecretConverterCoverageTest` passes on this tree and fails, naming `IrisConnection.authType` and `IrisConnection.sslConfig`, with the entry removed |
+| Which change needs which test (connector boundary, bug fix) | yes | green | 236 unit tests and the integration suites cover the connector; check 6 of the run passes |
+| Reuse instead of forking | yes | green | the converter class that duplicated a nested entry is gone; the connector reuses `NestedConfigClassConverter`'s pattern, the sampler and the dialect hooks |
+| Delete what does nothing | yes | green | no ignored props, flags or components without an importer in the diff |
+| Ingestion: scope, lineage that does not guess, fallbacks that invent no data | yes | green | the connector reads one Namespace as the database; lineage is not part of this version and no edge is invented; unknown types are cataloged as UNKNOWN with a warning |
+| One concern per PR; behavior changes disclosed in the description | yes | green | one new connector; the description's "No existing type changes" matches the diff |
+| Authorization (RDF, search, MCP, bulk import), Writes and data integrity, Concurrency and caches, Search, Migrations, UI design system | no | n.a. | the diff adds no endpoint, query, migration, cache, search mapping or UI component logic; the UI files are registration entries and regenerated files |
+| Collate builds against `main` | no | n.a. | no shared signature changes |
+
+No red finding. The two nits are not fixed here: they change comments only and would need another rebuild, and the
+`REVIEW.md` cap says only red findings are posted after the first review.
+
+### Run 4 numbers (2026-12-18)
+
+`make om-branch` on `dade58d`: base `main` at `c4a1c86` (moved from `5769fe5`), exit 0, every check passed, branch commit `f4d688c`, tree `d5bf648`. `NestedSecretConverterCoverageTest` on that output: 2 tests, 0 failures (the first Maven runs failed to compile only because stale generated spec classes from the older base were still in the checkout's `target/`; a rebuild from a removed `openmetadata-spec/target` compiled and passed).

@@ -22,7 +22,7 @@ FORBIDDEN = {
     "spec number": re.compile(r"\b[Ss]pec \d{3}\b|specs/\d{3}"),
     "gap id": re.compile(r"GAP-\d{3}"),
     "research or requirement id": re.compile(r"research R\d+|\b(?:FR|SC)-\d+|SPIKE-\d+"),
-    "planning repository or process": re.compile(r"is-omd|constitution|Spec Kit"),
+    "planning repository or process": re.compile(r"is" + "-omd|constitution|Spec Kit"),
 }
 CITATION = re.compile(r"ADR:(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)")
 GAP_REPORT = re.compile(r"GAP-REPORT")
