@@ -9,7 +9,8 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-InterSystems IRIS type mapping. One mapping module for the connector (ADR-0006).
+InterSystems IRIS type mapping. One mapping module for the connector
+(ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment).
 """
 
 import re
@@ -38,7 +39,7 @@ class IrisTypeRow:
 
 
 # Every DATA_TYPE the IRIS SQL catalog reports on latest-em, latest-cd and latest-preview; every DDL type and
-# synonym collapses onto one of these (spec 003, research R1). Keys are lower case; lookups lower-case the value.
+# synonym collapses onto one of these. Keys are lower case; lookups lower-case the value.
 IRIS_TYPES: dict[str, IrisTypeRow] = {
     "bigint": IrisTypeRow(DataType.BIGINT, "", "BIGINT, SERIAL, ROWVERSION"),
     "bit": IrisTypeRow(DataType.BOOLEAN, "", "BIT, %Library.Boolean", "IRIS has no BOOLEAN DDL type"),
@@ -58,7 +59,7 @@ IRIS_TYPES: dict[str, IrisTypeRow] = {
         DataType.VARCHAR,
         LENGTH,
         "VARCHAR(n), CHAR(n), NVARCHAR(n), %Library.String",
-        "also VECTOR columns (enriched by spec 004) and %List projections",
+        "also VECTOR columns (enriched from the class dictionary) and %List projections",
     ),
 }
 
@@ -95,7 +96,7 @@ def iris_unmapped_type() -> sqltypes.TypeEngine:
     return _NamedType("IRIS_UNMAPPED")
 
 
-# The SQLAlchemy type the framework's ColumnTypeParser maps to each row's DataType (research R3).
+# The SQLAlchemy type the framework's ColumnTypeParser maps to each row's DataType.
 _PLAIN_TYPES = {
     DataType.BIGINT: sqltypes.BIGINT,
     DataType.BOOLEAN: sqltypes.BOOLEAN,
@@ -133,7 +134,7 @@ def _display(name: str, row: IrisTypeRow, facts: ColumnFacts) -> str:
 def resolve(facts: ColumnFacts) -> ResolvedType:
     """The type the framework should catalog for one column, from its raw catalog facts (not the dialect's)."""
     raw = facts.data_type or ""
-    native = native_vector(raw)  # spec 004: a release that reports VECTOR in the SQL catalog
+    native = native_vector(raw)  # a release that reports VECTOR in the SQL catalog
     if native is not None:
         return native
     row = IRIS_TYPES.get(raw.lower())
@@ -161,7 +162,10 @@ def unknown_type_message(raw_type: str, where: str) -> str:
 
 
 def render_markdown_table() -> str:
-    """The type table for the documentation, generated from IRIS_TYPES (ADR-0006)."""
+    """
+    The type table for the documentation, generated from IRIS_TYPES.
+    See ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment.
+    """
     lines = [
         "| IRIS `DATA_TYPE` | OpenMetadata type | Kept | IRIS DDL reported as it | Note |",
         "|---|---|---|---|---|",
@@ -182,7 +186,7 @@ class VectorElement(NamedTuple):
     item_type: Callable[[], sqltypes.TypeEngine]
 
 
-# The element types IRIS DDL accepts (research R3). The framework reads arrayDataType from the ARRAY's item type
+# The element types IRIS DDL accepts. The framework reads arrayDataType from the ARRAY's item type
 # (SqlColumnHandlerMixin); each item type here is the one ColumnTypeParser maps to the row's DataType.
 VECTOR_ELEMENT_TYPES: dict[str, VectorElement] = {
     "DOUBLE": VectorElement(DataType.DOUBLE, sqltypes.DOUBLE),
@@ -226,7 +230,9 @@ def _vector_display(element: str, dimension: int | None) -> str:
 
 def resolve_vector(facts: VectorFacts) -> ResolvedType:
     """
-    ARRAY of the element type, shown as VECTOR(<TYPE>, <dim>) (ADR-0007), or VECTOR(<TYPE>) without a length. An
+    ARRAY of the element type, shown as VECTOR(<TYPE>, <dim>)
+    (ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment), or VECTOR(<TYPE>) without
+    a length. An
     unknown element is ARRAY of UNKNOWN.
     """
     element = VECTOR_ELEMENT_TYPES.get(facts.element)
@@ -244,7 +250,7 @@ _NATIVE_VECTOR = re.compile(r"^\s*vector\s*(?:\(\s*(\w+)\s*,\s*(\d+)\s*\))?\s*$"
 
 def native_vector(raw: str) -> ResolvedType | None:
     """
-    FR-009: a DATA_TYPE that names VECTOR, which no IRIS release reports yet, is cataloged as ARRAY from the catalog's
+    A DATA_TYPE that names VECTOR, which no IRIS release reports yet, is cataloged as ARRAY from the catalog's
     own text, shown as that text; without element and dimension in it, ARRAY of UNKNOWN. None for any other type.
     """
     match = _NATIVE_VECTOR.match(raw)

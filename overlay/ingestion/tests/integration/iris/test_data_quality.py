@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006, User Story 2: every supported built-in test gives Success with parameters that must pass and Failed
+Every supported built-in test gives Success with parameters that must pass and Failed
 with parameters that must fail, on every cell and for every login (expected.py derives both from the fixture rows).
 """
 
@@ -46,13 +46,13 @@ def test_basic_column_tests(iris_service_connection, case):
 
 @pytest.mark.parametrize("case", expected.ADVANCED_CASES, ids=_id)
 def test_advanced_column_tests(iris_service_connection, case):
-    """Spec 006 cut candidate: median, mean, standard deviation, sum, max, min and value lengths between."""
+    """The advanced built-in tests: median, mean, standard deviation, sum, max, min and value lengths between."""
     _check(iris_service_connection, case)
 
 
 def test_aborted_tests(iris_service_connection, run_status):
     """
-    Spec 006 FR-012a: the regex tests (any column) and in set, not in set, value lengths, unique and missing count on
+    The regex tests (any column) and in set, not in set, value lengths, unique and missing count on
     a stream column end Aborted with the reason, never with a verdict, and one warning per test type per run. The
     other tests of the same run keep their verdicts.
     """

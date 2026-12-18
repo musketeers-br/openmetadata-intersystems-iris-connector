@@ -20,14 +20,14 @@ Each session generates its own certificates (valid one day unless `valid_days` s
 The administrator works in %SYS through the driver's Native API, so no Docker access is needed. It:
 - writes the server files into the instance;
 - turns TLS on, on the default superserver. The fixture uses **optional** TLS, so every other test
-  keeps connecting without TLS. `start(level=SSL_REQUIRED)` makes TLS required instead (spec 008's
-  demo), and `tls_required()` does it for one block.
+  keeps connecting without TLS. `start(level=SSL_REQUIRED)` makes TLS required instead (the
+  demo's), and `tls_required()` does it for one block.
 
 While TLS is required, the server refuses connections without TLS, so the administrator connects over
 TLS too: with this session's CA, through a settings file of its own (the driver reads
 `ISC_SSLconfigurations` on each connect, and the variable is set only for that connect). The variable
 belongs to the whole process: the previous value comes back after each connect, so code that sets it
-in the same thread (the connector, spec 008's demo) is not affected, but a connect in another thread
+in the same thread (the connector, the demo) is not affected, but a connect in another thread
 while the administrator connects would read the administrator's file.
 
 `stop()` puts back the superserver's previous TLS settings and deletes the SSL configuration and the

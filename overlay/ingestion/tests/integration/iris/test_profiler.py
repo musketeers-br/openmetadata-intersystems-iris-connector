@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006, User Story 1: the profiler on the IRIS fixtures gives the values derived from the fixture rows
+The profiler on the IRIS fixtures gives the values derived from the fixture rows
 (tests/integration/iris/data/expected.py), on every cell and for every login. No sampling here (test_sampling.py).
 """
 
@@ -78,7 +78,7 @@ def test_metrics_outside_the_default_profiler(iris_service_connection, qualified
 
 
 def test_median_and_quartiles_of_weight(profiles):
-    """The values the IRIS median override gives (spec FR-002), checked on their own so a failure names them."""
+    """The values the IRIS median override gives, checked on their own so a failure names them."""
     _, columns, _ = profiles["Clinic.Patient"]
     wanted = expected.METRICS[("Clinic", "Patient", "Weight")]
     for metric in ("median", "firstQuartile", "thirdQuartile", "interQuartileRange", "nonParametricSkew"):
@@ -86,7 +86,7 @@ def test_median_and_quartiles_of_weight(profiles):
 
 
 def test_no_failure_on_the_non_stream_columns(profiles):
-    """Only the stream column of Clinic.Encounter and the histogram may fail (spec FR-012)."""
+    """Only the stream column of Clinic.Encounter and the histogram may fail."""
     for qualified in TABLES:
         _, _, failures = profiles[qualified]
         unexpected = [f.error for f in failures if "Notes" not in f.error and "histogram" not in f.error.lower()]
@@ -114,11 +114,11 @@ def test_all_null_column(iris_cell, iris_admin_service_connection, iris_admin_en
     assert not failures, [f.error for f in failures]
 
 
-# --- spec 006 User Story 4: unreadable tables and the success threshold ---
+# --- unreadable tables and the success threshold ---
 
 
 def test_unreadable_table_is_skipped_with_one_access_warning(iris_cell, iris_service_connection, run_status):
-    """FR-013a: Restricted.Secret is visible to the readers but not readable; Restricted.ColumnGrant is cataloged
+    """Restricted.Secret is visible to the readers but not readable; Restricted.ColumnGrant is cataloged
     with the one column they may read, so it is profiled on that column."""
     from metadata.ingestion.source.database.iris.sampler import IrisSamplingSkippedError
 
@@ -146,7 +146,7 @@ def test_unreadable_table_is_skipped_with_one_access_warning(iris_cell, iris_ser
 
 def test_run_meets_the_success_threshold(iris_cell, iris_service_connection, run_status):
     """
-    FR-013: a profiler run over every fixture table the login sees completes and meets the default threshold (90%).
+    A profiler run over every fixture table the login sees completes and meets the default threshold (90%).
     The step's records and failures are counted as ProfilerProcessor._run copies them, and a table the sampler skips
     counts as one failure, as Step.run records it (T-probe).
     """
@@ -170,7 +170,7 @@ def test_run_meets_the_success_threshold(iris_cell, iris_service_connection, run
                 skipped.append(qualified)
                 continue
             try:
-                # Without the dictionary grant VECTOR columns look like VARCHAR and their metrics fail (research);
+                # Without the dictionary grant VECTOR columns look like VARCHAR and their metrics fail;
                 # the docs tell such users to exclude them, as this run does.
                 exclude = (
                     ["Vec", "Vec4", "vec_low"] if qualified == "AI.Embedding" and not iris_cell.has_dict_grant else None

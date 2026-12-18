@@ -97,7 +97,8 @@ def get_connection_url(connection: IrisConnectionConfig) -> str:
 
 def preset_dialect_state(dialect, connect_args, connect_kwargs) -> None:
     """
-    ADR-0015 (GAP-004, GAP-005): set two state attributes the official dialect already defines, so a
+    ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads: set two state attributes the official dialect
+    already defines, so a
     login with only SELECT can connect and reflect. No SQL is rewritten and nothing is patched.
 
     - server_version_info: read with plain SQL, because the dialect's own read uses the Native API
@@ -176,7 +177,7 @@ def _append_tls_section(section: str) -> str:
 
 def prepare_tls(connection: IrisConnectionConfig) -> tuple[dict[str, str], SSLManager | None]:
     """
-    TLS through the driver's `sslconfig` (spec 008, research R3). The CA, certificate and key become user-only
+    TLS through the driver's `sslconfig`. The CA, certificate and key become user-only
     temp files; one section naming them is appended to the process's settings file; the section name is the
     `sslconfig` connect argument. Nothing is done without sslConfig. The caller cleans up the returned manager.
     """

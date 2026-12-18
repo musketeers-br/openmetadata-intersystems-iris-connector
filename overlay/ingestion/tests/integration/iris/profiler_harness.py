@@ -9,13 +9,13 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006: run OpenMetadata's profiler and data-quality tests in process against the IRIS fixtures, with no
-OpenMetadata server, as OpenMetadata's own unit tests do (research R9).
+Run OpenMetadata's profiler and data-quality tests in process against the IRIS fixtures, with no
+OpenMetadata server, as OpenMetadata's own unit tests do.
 
 The sampler, profiler and test-suite classes are resolved through the IRIS ServiceSpec, so whatever the connector
 registers is what runs. A stub client answers the database and schema names and the built-in test definitions,
 read from the OpenMetadata tree. Every profiler run uses threadCount 5: IRIS Community runs out of licenses under
-the default thread count (SPIKE-04).
+the default thread count.
 """
 
 import json
@@ -58,8 +58,8 @@ DEFINITION_FILE = {
     "columnValueLengthsToBeBetween": "columnValuesLengthsToBeBetween",
 }
 
-# The fixture tables as spec 003 catalogs them. Restricted.ColumnGrant is cataloged with Id only for the readers
-# (spec 005: a column-level grant hides the other columns).
+# The fixture tables as the type table catalogs them. Restricted.ColumnGrant is cataloged with Id only for the readers
+# (a column-level grant hides the other columns).
 TABLES: dict[str, list[tuple[str, DataType]]] = {
     "Clinic.Patient": [
         ("PatientId", DataType.INT),

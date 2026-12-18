@@ -65,7 +65,9 @@ extra. The rest of the diff is generated from the schema (UI files and Python mo
 SQLAlchemy dialect (`sqlalchemy-intersystems-iris`). Both are under InterSystems' own terms, which are not an
 open-source licence, so they enter only through the optional `iris` plugin entry of `ingestion/setup.py`
 (`pip install "openmetadata-ingestion[iris]"`). They are never vendored and are not a core dependency. Python files
-carry OpenMetadata's header.
+carry OpenMetadata's header. The rule is recorded in
+`docs/decisions/2026-12-17-the-iris-driver-is-an-optional-extra-also-in-the-aggregate-extras.md` and cited next to the
+`iris` entry in `ingestion/setup.py`.
 
 Like `hdbcli` and `teradatasql`, which are also under their vendors' own terms, the driver also lands in the `all`,
 `all-dev-env` and `slim` extras, because `setup.py` builds those from every plugin that is not on its exclusion
@@ -77,7 +79,10 @@ message that names the missing extra.
 and no typed Test Connection, so it was not chosen.
 
 **Compatibility:** the change only adds. It adds one service type (`Iris`) to the database service schema, one
-connection schema, and one entry to the server's secret converters. No existing type changes.
+connection schema, and one nested entry for `IrisConnection` in the server's `ClassConverterFactory` (`authType` and
+`sslConfig`, as for other connections; no converter class of its own). No existing type changes. Five more records in
+`docs/decisions/` state the connector's rules: the default schema filter, one Namespace per service, warnings instead
+of failures, the dialect state preset, and the column type table.
 
 **The service icon.** The service icon (`service-icon-iris.svg`) is the InterSystems mark, a trademark of InterSystems
 that Apache-2.0 does not cover; `service-icon-iris.LICENSE.md` next to it says so. If you would rather ship a neutral

@@ -144,7 +144,7 @@ pipeline filter replaces this default completely.
 | `timestamp` | `TIMESTAMP` | — | TIMESTAMP, DATETIME, SMALLDATETIME, POSIXTIME |  |
 | `tinyint` | `TINYINT` | — | TINYINT |  |
 | `varbinary` | `VARBINARY` | length | VARBINARY(n), BINARY(n), RAW(n) |  |
-| `varchar` | `VARCHAR` | length | VARCHAR(n), CHAR(n), NVARCHAR(n), %Library.String | also VECTOR columns (enriched by spec 004) and %List projections |
+| `varchar` | `VARCHAR` | length | VARCHAR(n), CHAR(n), NVARCHAR(n), %Library.String | also VECTOR columns (enriched from the class dictionary) and %List projections |
 <!-- iris-types:end -->
 
 ## Known limitations

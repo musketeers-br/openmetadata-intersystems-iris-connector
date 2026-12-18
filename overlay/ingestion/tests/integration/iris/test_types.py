@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Type mapping against a real IRIS (spec 003). Needs only an IRIS instance with the shared fixtures: the
+Type mapping against a real IRIS. Needs only an IRIS instance with the shared fixtures: the
 connector's column read runs as the framework runs it per table, without an OpenMetadata server, for
 the cell's login (conftest: `iris_cell`, `iris_engine`, `iris_service_connection`).
 """
@@ -101,7 +101,7 @@ def test_the_other_fixture_columns(source, iris_cell):
     patient = _columns(source, "Clinic", "Patient")
     assert _cataloged(patient["Weight"]) == ("NUMERIC", None, (5, 2), "NUMERIC(5,2)"), iris_cell.name
     assert _cataloged(patient["FullName"]) == ("VARCHAR", 120, None, "VARCHAR(120)"), iris_cell.name
-    # AI.Embedding's VECTOR columns depend on the dictionary grant: test_vector.py (spec 004).
+    # AI.Embedding's VECTOR columns depend on the dictionary grant: test_vector.py.
 
 
 def test_view_columns_are_mapped_too(source, iris_cell):
@@ -111,7 +111,7 @@ def test_view_columns_are_mapped_too(source, iris_cell):
 
 
 def test_the_fixtures_give_no_unknown_type_warning(source, iris_cell):
-    # Only the schemas every login can read; Scratch and Restricted have no reader grant (spec 005 covers them).
+    # Only the schemas every login can read; Scratch and Restricted have no reader grant (the access tests cover them).
     readable = [(schema, table) for schema, table in EXPECTED["columns"] if schema in READER_SCHEMAS]
     for schema, table in readable:
         table_type = TableType.View if EXPECTED["objects"][(schema, table)] == "VIEW" else TableType.Regular

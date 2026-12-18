@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-dbt lineage (spec 007). Part A runs in every matrix cell with no server: the committed dbt artifacts must match
+dbt lineage. Part A runs in every matrix cell with no server: the committed dbt artifacts must match
 the IRIS catalog the cell's login sees. Regenerate the artifacts with `make dbt-artifacts` after any change to
 the dbt project or to the Analytics fixtures.
 """
@@ -257,7 +257,7 @@ class TestDbtIngestion:
         assert {c.name.root: c.description.root for c in balance.columns if c.description}["Balance"]
         assert str(balance.dataModel.modelType.value) == "DBT"
         assert _table(om_dbt, "Clinic.Patient").description == patient_before
-        assert staged.tableType.value == "Regular"  # GAP-021
+        assert staged.tableType.value == "Regular"  # a dbt view model is a table in OpenMetadata
         cases = _test_cases(om_dbt, balance) + _test_cases(om_dbt, staged)
         assert len(cases) == 3 and all(c.testCaseResult.testCaseStatus.value == "Success" for c in cases)
         _run(_dbt_config())

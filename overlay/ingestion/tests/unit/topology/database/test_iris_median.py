@@ -9,8 +9,8 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006 (ADR-0010): the IRIS dialect in the profiler registry and the IRIS form of MedianFn. IRIS has no
-percentile function, so median and quartiles use a window over the schema-qualified table (SPIKE-04). No IRIS.
+The IRIS dialect in the profiler registry and the IRIS form of MedianFn. IRIS has no
+percentile function, so median and quartiles use a window over the schema-qualified table. No IRIS.
 """
 
 import pytest

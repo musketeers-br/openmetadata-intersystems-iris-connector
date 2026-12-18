@@ -9,7 +9,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006, User Story 3: sampling on IRIS through the IRIS sampler (ADR-0016). Row-count sampling works on every
+Sampling on IRIS through the IRIS sampler
+(ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures). Row-count sampling works on
+every
 table, randomized requests run unrandomized with one warning per run, percentage requests skip the table with one
 warning per run, and no query reads a skipped table.
 """
@@ -26,7 +28,7 @@ from metadata.sampler.models import ProfileSampleConfig, SampleConfig
 
 pytestmark = pytest.mark.iris
 
-# Clinic.Patient's MD5 digest starts with a digit, Clinic.Encounter's with a letter (research R6).
+# Clinic.Patient's MD5 digest starts with a digit, Clinic.Encounter's with a letter.
 TABLES = ("Clinic.Patient", "Clinic.Encounter", "Types.AllTypes")
 KEY_COLUMN = {"Clinic.Patient": "PatientId", "Clinic.Encounter": "EncounterId", "Types.AllTypes": "Id"}
 UNSUPPORTED = "IRIS-PROFILER-UNSUPPORTED"

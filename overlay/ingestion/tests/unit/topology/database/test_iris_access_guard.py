@@ -9,7 +9,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-No silent path in the IRIS connector (spec 005, ADR-0008): every `except` handler in `iris/` re-raises or records a
+No silent path in the IRIS connector
+(ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures): every `except` handler in
+`iris/` re-raises or records a
 status warning, unless it is allow-listed with a reason. `contextlib.suppress` swallows without a body that could
 report, so each use needs an allow-list entry.
 """
@@ -26,7 +28,8 @@ PACKAGE = Path(iris.__file__).parent
 # (file, enclosing function) -> why the handler neither warns nor re-raises.
 ALLOWED = {
     ("connection.py", "preset_dialect_state"): (
-        "ADR-0015 preset: a refused dictionary read sets _dictionary_access for the dialect; no object is read, and "
+        "dialect state preset (ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads): a refused "
+        "dictionary read sets _dictionary_access for the dialect; no object is read, and "
         "the optional Test Connection step reports the missing grant"
     ),
 }

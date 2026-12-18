@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006: the profiler and data-quality values expected on the shared fixtures, derived from the loader's own
+The profiler and data-quality values expected on the shared fixtures, derived from the loader's own
 row generator (seed.clinic_rows), never typed in by hand.
 
 Metric semantics follow OpenMetadata 2.1.1: text columns get min, max, mean, sum and standard deviation of their
@@ -29,7 +29,7 @@ from tests.integration.iris.data.seed import NAMES, clinic_rows
 PATIENTS, ENCOUNTERS = clinic_rows()
 
 # (schema, table) -> [(column, kind, values)]; kind is number, text, date, timestamp or bool. Stream columns
-# (Clinic.Encounter.Notes) are not profiled on IRIS (spec 006 FR-012) and are left out.
+# (Clinic.Encounter.Notes) are not profiled on IRIS and are left out.
 COLUMNS = {
     ("Clinic", "Patient"): [
         ("PatientId", "number", [r[0] for r in PATIENTS]),
@@ -151,7 +151,7 @@ class Case:
     passing: dict = field(default_factory=dict)
     failing: dict | None = None  # None: the failing case uses another column (failing_column)
     failing_column: str | None = None
-    advanced: bool = False  # spec 006 cut candidate (median, mean, stddev, sum, lengths between)
+    advanced: bool = False  # an advanced test (median, mean, stddev, sum, lengths between)
 
 
 def _num(value) -> str:
@@ -285,7 +285,7 @@ ADVANCED_CASES = [
     ),
 ]
 
-# Spec 006 FR-012a: aborted by the IRIS test-suite interface, never a pass or fail verdict.
+# Aborted by the IRIS test-suite interface, never a pass or fail verdict.
 ABORTED_CASES = [
     Case("columnValuesToMatchRegex", "Clinic.Patient", "FullName", {"regex": "^[A-Z][a-z]+ [A-Z][a-z]+$"}),
     Case("columnValuesToNotMatchRegex", "Clinic.Patient", "FullName", {"forbiddenRegex": "[0-9]"}),

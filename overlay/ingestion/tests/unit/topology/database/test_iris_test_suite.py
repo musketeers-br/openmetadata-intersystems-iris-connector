@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006 (FR-012a): the IRIS test-suite interface aborts the tests IRIS cannot evaluate correctly (regex on any
+The IRIS test-suite interface aborts the tests IRIS cannot evaluate correctly (regex on any
 column; in set, not in set, value lengths, unique and missing count on stream columns) and passes every other test
 to the base interface. No IRIS: the base run_test_case is replaced by a recorder.
 """

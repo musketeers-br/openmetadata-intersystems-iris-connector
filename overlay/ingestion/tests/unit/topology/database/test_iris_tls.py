@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-TLS mapping of the IRIS connector (spec 008, FR-004..FR-010b): the three `sslConfig` fields become one section in a
+TLS mapping of the IRIS connector: the three `sslConfig` fields become one section in a
 per-process settings file, `ISC_SSLconfigurations` names that file, and `sslconfig` names the section. Offline: no
 driver and no server are involved.
 """

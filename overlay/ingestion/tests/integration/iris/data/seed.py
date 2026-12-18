@@ -35,18 +35,18 @@ from dataclasses import dataclass
 
 CATALOG_VERSION = 7
 VERSION_HISTORY = {
-    1: "spec 001: Clinic, Billing, AI, Scratch (sentinel Scratch.Keep); omd_reader, omd_reader_dict",
-    2: "spec 003: Types.AllTypes, one column per DATA_TYPE the IRIS SQL catalog reports",
-    3: "spec 005: Restricted.Secret (REFERENCES), Restricted.ColumnGrant (one-column SELECT), Restricted.Hidden "
-    "(no grant); omd_reader_dict keeps only the PropertyDefinition grant (SPIKE-03)",
-    4: "spec 004: AI.Embedding.Vec4 VECTOR(INT, 4) and AI.Embedding.vec_low VECTOR(FLOAT, 2)",
-    5: "spec 006: Clinic.Patient and Clinic.Encounter grown to 60 deterministic rows each (NULLs, duplicates, "
+    1: "Clinic, Billing, AI, Scratch (sentinel Scratch.Keep); omd_reader, omd_reader_dict",
+    2: "Types.AllTypes, one column per DATA_TYPE the IRIS SQL catalog reports",
+    3: "Restricted.Secret (REFERENCES), Restricted.ColumnGrant (one-column SELECT), Restricted.Hidden "
+    "(no grant); omd_reader_dict keeps only the PropertyDefinition grant",
+    4: "AI.Embedding.Vec4 VECTOR(INT, 4) and AI.Embedding.vec_low VECTOR(FLOAT, 2)",
+    5: "Clinic.Patient and Clinic.Encounter grown to 60 deterministic rows each (NULLs, duplicates, "
     "fractional Weight, stream Notes) for the profiler",
-    6: "spec 007: Analytics.patient_balance and Analytics.stg_active_patient (the dbt sample models' relations, "
-    "both tables, GAP-021); SELECT on schema Analytics for both readers",
-    7: "spec 004: AI.InheritedVector (class-defined, its VECTOR Vec inherited from the abstract AI.VectorBase) and "
+    6: "Analytics.patient_balance and Analytics.stg_active_patient (the dbt sample models' relations, "
+    "both tables); SELECT on schema Analytics for both readers",
+    7: "AI.InheritedVector (class-defined, its VECTOR Vec inherited from the abstract AI.VectorBase) and "
     "AI.UnsizedVector (VECTOR(FLOAT) and VECTOR without a length); omd_reader_dict also holds SELECT on "
-    "%Dictionary.CompiledProperty (GAP-002)",
+    "%Dictionary.CompiledProperty",
 }
 
 
@@ -76,33 +76,33 @@ DDL: list[str] = [
     "StartedAt TIMESTAMP, Notes LONGVARCHAR, Active BIT)",
     "CREATE TABLE Billing.Patient ("
     "Code VARCHAR(20) PRIMARY KEY, Balance DOUBLE, CONSTRAINT UqBillingCode UNIQUE (Code))",
-    # Spec 004 adds Vec4 and "vec_low": another element type, and a column whose name is not a valid property name
+    # Vec4 and vec_low: Vec4 and "vec_low": another element type, and a column whose name is not a valid property name
     # (the class property is veclow, with SqlFieldName vec_low).
     "CREATE TABLE AI.Embedding (Id INT PRIMARY KEY, Content VARCHAR(500), Vec VECTOR(DOUBLE, 3), "
     'Vec4 VECTOR(INT, 4), "vec_low" VECTOR(FLOAT, 2))',
-    # Spec 003: one column per DATA_TYPE the catalog reports (Id covers integer), plus VARCHAR(1) (GAP-008).
+    # One column per DATA_TYPE the catalog reports (Id covers integer), plus VARCHAR(1).
     "CREATE TABLE Types.AllTypes ("
     "Id INT PRIMARY KEY, BigIntCol BIGINT, BitCol BIT, DateCol DATE, DoubleCol DOUBLE, "
     "GuidCol UNIQUEIDENTIFIER, LongVarBinaryCol LONGVARBINARY, LongVarCharCol LONGVARCHAR, "
     "NumericCol NUMERIC(7,3), SmallIntCol SMALLINT, TimeCol TIME, TimestampCol TIMESTAMP, "
     "TinyIntCol TINYINT, VarBinaryCol VARBINARY(16), VarCharCol VARCHAR(40), VarChar1Col VARCHAR(1))",
-    # Spec 005: visible but unreadable objects. The readers hold no grant on the schema (RESTRICTED_GRANTS).
+    # Visible but unreadable objects. The readers hold no grant on the schema (RESTRICTED_GRANTS).
     "CREATE TABLE Restricted.Secret (Id INT PRIMARY KEY, Code VARCHAR(10) NOT NULL, Note VARCHAR(50))",
     "CREATE TABLE Restricted.ColumnGrant (Id INT PRIMARY KEY, Hidden VARCHAR(10))",
     "CREATE TABLE Restricted.Hidden (Id INT PRIMARY KEY)",
-    # Spec 004, catalog v7: VECTOR columns declared without a length; "Plain" also without an element type (DOUBLE).
+    # Catalog v7: VECTOR columns declared without a length; "Plain" also without an element type (DOUBLE).
     "CREATE TABLE AI.UnsizedVector (Id INT PRIMARY KEY, Free VECTOR(FLOAT), Plain VECTOR)",
     "CREATE VIEW Clinic.ActivePatient AS SELECT p.PatientId, p.FullName FROM Clinic.Patient p "
     "JOIN Clinic.Encounter e ON e.PatientId = p.PatientId WHERE e.Active = 1",
     "CREATE SCHEMA Scratch",
-    # IRIS stops listing a schema once it has no tables (GAP-009); the sentinel keeps Scratch listed
+    # IRIS stops listing a schema once it has no tables; the sentinel keeps Scratch listed
     # while tests create and drop their own tables there. Tests never drop it.
     "CREATE TABLE Scratch.Keep (Id INT PRIMARY KEY)",
 ]
 
-# Spec 004, catalog v7: a table whose VECTOR column is inherited from a superclass. DDL cannot declare inheritance, so
+# Catalog v7: a table whose VECTOR column is inherited from a superclass. DDL cannot declare inheritance, so
 # the loader compiles these classes with the driver's Native API before the DDL runs. Only the compiled class lists
-# an inherited property (%Dictionary.CompiledProperty, GAP-002). The abstract AI.VectorBase projects no table.
+# an inherited property (%Dictionary.CompiledProperty). The abstract AI.VectorBase projects no table.
 # DdlAllowed lets the cleanup drop AI.InheritedVector, and its rows, like any other fixture table.
 CLASSES: dict[str, tuple[str, ...]] = {
     "AI.VectorBase": (
@@ -148,8 +148,8 @@ NOTES = ("checkup", "follow-up", "lab results")
 
 def clinic_rows() -> tuple[list[tuple], list[tuple]]:
     """
-    Spec 006: the Clinic.Patient and Clinic.Encounter rows, a pure function of the row index (no randomness).
-    The rows of specs 001-005 come first and keep their values. The rest give the profiler NULLs in every
+    The Clinic.Patient and Clinic.Encounter rows, a pure function of the row index (no randomness).
+    The first rows come first and keep their values. The rest give the profiler NULLs in every
     nullable column, duplicate names and weights, fractional weights (decimal histogram bounds) and stream notes.
     tests/integration/iris/data/expected.py derives the expected profiler values from this function.
     """
@@ -213,7 +213,7 @@ ROWS: list[tuple[str, tuple]] = [
     ),
 ]
 
-# Spec 007: the relations the dbt sample project builds. Same statements as fixtures/dbt/models, created here
+# The relations the dbt sample project builds. Same statements as fixtures/dbt/models, created here
 # so every cell has them. Quoted lower-case names, as dbt-iris creates them (the FQNs must match). The CTAS
 # statements run after the Clinic and Billing rows.
 DERIVED: list[str] = [
@@ -224,8 +224,10 @@ DERIVED: list[str] = [
 ]
 
 READERS = ("reader", "reader_dict")
-# The two optional dictionary grants (ADR-0007): the dialect's full reflection reads PropertyDefinition (GAP-005),
-# and the connector's VECTOR detail reads CompiledProperty, the only one that lists inherited properties (GAP-002).
+# The two optional dictionary grants
+# (ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment): the dialect's full
+# reflection reads PropertyDefinition,
+# and the connector's VECTOR detail reads CompiledProperty, the only one that lists inherited properties.
 # Catalogs v3 to v6 granted PropertyDefinition only; v7 brings CompiledProperty back.
 DICTIONARY_TABLES = ("%Dictionary.PropertyDefinition", "%Dictionary.CompiledProperty")
 READER_SCHEMAS = ("Clinic", "Billing", "AI", "Types", "Analytics")
@@ -235,7 +237,7 @@ GRANTS: list[str] = [
     for schema in READER_SCHEMAS
 ] + [f"GRANT SELECT ON {table} TO {LOGINS['reader_dict'].user}" for table in DICTIONARY_TABLES]
 
-# Spec 005: one statement per reader (a column-level grant takes one grantee). REFERENCES makes Secret visible but
+# One statement per reader (a column-level grant takes one grantee). REFERENCES makes Secret visible but
 # unreadable; SELECT (Id) shows ColumnGrant with its Id column only; Restricted.Hidden gets no grant at all.
 RESTRICTED_GRANTS: list[str] = [
     statement
@@ -276,7 +278,7 @@ UNIQUE = "UNIQUE"
 
 # What the self-check verifies. Constraint tuples are (type, columns, detail): detail is the
 # referenced table for a foreign key, the name for UqBillingCode, else None. Generated constraint
-# names are never compared (research R9).
+# names are never compared.
 EXPECTED: dict = {
     "objects": {
         ("Clinic", "Patient"): "BASE TABLE",
@@ -394,7 +396,7 @@ EXPECTED: dict = {
         "CREATE TABLE Scratch.ReaderProbe (Id INT)",
     ),
     "vector_type": (("AI", "Embedding", "Vec"), "varchar"),
-    # Spec 004: (schema, table, column) -> (element type, dimension) as the compiled class defines them. Dimension
+    # (schema, table, column) -> (element type, dimension) as the compiled class defines them. Dimension
     # None: declared without a length. A VECTOR declared without an element type is DOUBLE.
     "vectors": {
         ("AI", "Embedding", "Vec"): ("DOUBLE", 3),
@@ -404,7 +406,7 @@ EXPECTED: dict = {
         ("AI", "UnsizedVector", "Free"): ("FLOAT", None),
         ("AI", "UnsizedVector", "Plain"): ("DOUBLE", None),
     },
-    # Spec 005, per reader: table -> (listed in INFORMATION_SCHEMA.TABLES, columns the reader sees). None of the
+    # Per reader: table -> (listed in INFORMATION_SCHEMA.TABLES, columns the reader sees). None of the
     # three can be read with SELECT *; ColumnGrant's Id column can.
     "restricted": {
         "Secret": (True, ["Id", "Code", "Note"]),
