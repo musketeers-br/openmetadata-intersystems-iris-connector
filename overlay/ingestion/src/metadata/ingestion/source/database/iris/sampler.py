@@ -9,16 +9,16 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-The IRIS sampler (spec 006, ADR-0016).
+The IRIS sampler (ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures).
 
 IRIS rejects every delimited CTE name and IRIS SQL has no random function. The sampler builds its queries with the
 base sampler's code and changes only what IRIS needs: CTE names that are valid unquoted identifiers, row-count
 sampling without randomization, and no percentage sampling. It adds no SQL of its own.
 
 Unsupported requests are reported once per run as IRIS-PROFILER-UNSUPPORTED warnings, logged through
-ingestion_logger() so that the step's own warning handler records them in the step's status (research R2). A table
+ingestion_logger() so that the step's own warning handler records them in the step's status. A table
 that cannot be sampled is skipped by raising IrisSamplingSkippedError from the constructor, the only point where
-OpenMetadata 2.1.1 lets a sampler skip a table without a substitute result (research R3).
+OpenMetadata 2.1.1 lets a sampler skip a table without a substitute result.
 """
 
 from weakref import WeakKeyDictionary
@@ -59,7 +59,10 @@ def table_fqn(entity) -> str:
 
 
 class IrisSampler(SQASampler):
-    """SQASampler with unquoted CTE names, no randomization and no percentage sampling (ADR-0016)."""
+    """
+    SQASampler with unquoted CTE names, no randomization and no percentage sampling.
+    See ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures.
+    """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -104,8 +107,8 @@ class IrisSampler(SQASampler):
 
     def _check_readable(self) -> None:
         """
-        Spec 006 FR-013a: skip a table whose cataloged columns the login cannot read, before any metric or test
-        query, with one IRIS-ACCESS warning (spec 005's form) instead of one failure per metric. The check reads no
+        Skip a table whose cataloged columns the login cannot read, before any metric or test
+        query, with one IRIS-ACCESS warning (the form of the other access warnings) instead of one failure per metric. The check reads no
         rows (TOP 0) and uses the cataloged columns, so a column-level grant is checked on what was cataloged. Only a
         privilege refusal skips the table; any other error is raised.
         """

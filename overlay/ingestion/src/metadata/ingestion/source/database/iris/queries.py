@@ -14,16 +14,17 @@ InterSystems IRIS SQL queries: module-level constants with bind parameters, no l
 
 # --- 000: connection ---
 
-# Plain-SQL server version for the dialect state preset (ADR-0015, GAP-004).
+# Plain-SQL server version for the dialect state preset
+# (ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads).
 IRIS_ZVERSION = "SELECT $ZVERSION"
 
-# Real read of the dictionary, used for the dialect preset (GAP-005) and the optional Test connection step.
+# Real read of the dictionary, used for the dialect preset and the optional Test connection step.
 IRIS_CLASS_DICTIONARY_PROBE = "SELECT TOP 1 Name FROM %Dictionary.PropertyDefinition"
 
 # --- 002: catalog ---
 
 # Unique constraints: with dictionary access the inspector reads %Dictionary.IndexDefinition, which a login
-# holding only the documented dictionary grants cannot read (GAP-010). Joined on schema AND name.
+# holding only the documented dictionary grants cannot read. Joined on schema AND name.
 IRIS_UNIQUE_CONSTRAINTS = (
     "SELECT tc.CONSTRAINT_NAME, k.COLUMN_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
     "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE k ON k.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA "
@@ -34,8 +35,10 @@ IRIS_UNIQUE_CONSTRAINTS = (
 
 # --- 003: type map ---
 
-# Raw column types for the type map (ADR-0006): the dialect's reflected types are wrong for VARCHAR(1) and lose
-# the name of an unknown type (GAP-008). Bound on the exact (schema, table); callers keep exact-case matches.
+# Raw column types for the type map
+# (ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment): the dialect's reflected
+# types are wrong for VARCHAR(1) and lose
+# the name of an unknown type. Bound on the exact (schema, table); callers keep exact-case matches.
 IRIS_COLUMN_TYPES = (
     "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, "
     "NUMERIC_SCALE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = :schema AND TABLE_NAME = :table"
@@ -43,10 +46,10 @@ IRIS_COLUMN_TYPES = (
 
 # --- 004: dictionary / VECTOR enrichment ---
 
-# Every VECTOR column of the Namespace in one read (spec 004, research R2), run at most once per run. The SQL catalog
+# Every VECTOR column of the Namespace in one read, run at most once per run. The SQL catalog
 # reports VECTOR as varchar; the class dictionary keeps the element type and dimension in Parameters
 # ("...,DATATYPE,DOUBLE,...,LEN,3,..."). CompiledProperty, not PropertyDefinition: only the compiled class lists the
-# properties a table inherits from a superclass (GAP-002, fixture AI.InheritedVector). TABLES.CLASSNAME maps a class to
+# properties a table inherits from a superclass (fixture AI.InheritedVector). TABLES.CLASSNAME maps a class to
 # its exact (schema, table), and the column is SqlFieldName when the DDL name is not a valid property name (else Name).
 IRIS_VECTOR_COLUMNS = (
     "SELECT t.TABLE_SCHEMA, t.TABLE_NAME, p.SqlFieldName, p.Name, p.Parameters "
@@ -56,7 +59,7 @@ IRIS_VECTOR_COLUMNS = (
 
 # --- 005: access gaps ---
 
-# Readability check (spec 005, research R2): every catalog read succeeds on a table the login holds only REFERENCES or
+# Readability check: every catalog read succeeds on a table the login holds only REFERENCES or
 # a column-level SELECT on, so only a read of the rows tells. TOP 0 prepares the statement and reads no row. Filled
 # with identifiers quoted by the dialect; run once per cataloged table and view.
 IRIS_READ_PROBE = "SELECT TOP 0 * FROM {schema}.{table}"

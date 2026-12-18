@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006: IRIS 2026.3 refuses COALESCE(<expr>, ?) with an untyped bound parameter (SQLCODE -378), which
+IRIS 2026.3 refuses COALESCE(<expr>, ?) with an untyped bound parameter (SQLCODE -378), which
 OpenMetadata's null count and between-bounds checker generate. The connector compiles COALESCE for the IRIS
 dialect with its bound values written as literals. No IRIS.
 """

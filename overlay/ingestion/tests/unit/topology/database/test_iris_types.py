@@ -9,7 +9,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Unit tests for the IRIS type map (spec 003, ADR-0006): the table, the resolver, the unknown-type
+Unit tests for the IRIS type map
+(ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment): the table, the resolver, the
+unknown-type
 warning, the call from the column read, and the rendered docs table. No IRIS needed.
 """
 
@@ -36,7 +38,7 @@ from metadata.ingestion.source.database.iris.types import (
 )
 from metadata.ingestion.source.database.sql_column_handler import SqlColumnHandlerMixin
 
-# What the IRIS SQL catalog reports on latest-em, latest-cd and latest-preview (research R1).
+# What the IRIS SQL catalog reports on latest-em, latest-cd and latest-preview.
 CATALOG_TYPES = [
     "bigint",
     "bit",

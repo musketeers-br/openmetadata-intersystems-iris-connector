@@ -9,8 +9,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Access gaps (spec 005): every read of the IRIS source that fails with a database error becomes one IRIS-ACCESS status
-warning (ADR-0008), and the run goes on. No IRIS and no OpenMetadata server needed.
+Access gaps: every read of the IRIS source that fails with a database error becomes one IRIS-ACCESS status
+warning (ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures), and the run goes on. No
+IRIS and no OpenMetadata server needed.
 """
 
 import logging

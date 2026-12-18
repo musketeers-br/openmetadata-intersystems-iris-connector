@@ -9,7 +9,9 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-VECTOR enrichment against a real IRIS (spec 004, ADR-0007). The connector's column read runs as the framework runs it
+VECTOR enrichment against a real IRIS
+(ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment). The connector's column read
+runs as the framework runs it
 per table, without an OpenMetadata server, for the cell's login (conftest: `iris_cell`, `iris_engine`). With the
 CompiledProperty grant, every fixture VECTOR column is ARRAY of its element type: AI.Embedding's, the one
 AI.InheritedVector inherits from a superclass, and AI.UnsizedVector's (no length, so no dimension). Without the grant,
@@ -28,7 +30,7 @@ from metadata.ingestion.source.database.iris.metadata import IrisSource
 pytestmark = pytest.mark.iris
 
 SERVICE = "iris_test"
-# The SQL catalog's varchar length of each fixture VECTOR column (spec 004, research R1), keyed like EXPECTED["vectors"].
+# The SQL catalog's varchar length of each fixture VECTOR column, keyed like EXPECTED["vectors"].
 CATALOG_LENGTHS = {
     ("AI", "Embedding", "Vec"): 1037,
     ("AI", "Embedding", "Vec4"): 83,
@@ -37,7 +39,7 @@ CATALOG_LENGTHS = {
     ("AI", "UnsizedVector", "Free"): 3641144,
     ("AI", "UnsizedVector", "Plain"): 3641144,
 }
-# AI.Embedding's other columns, as spec 003 catalogs them for every login.
+# AI.Embedding's other columns, as the type table catalogs them for every login.
 OTHER_COLUMNS = {"Id": ("INT", None, "INTEGER"), "Content": ("VARCHAR", 500, "VARCHAR(500)")}
 
 

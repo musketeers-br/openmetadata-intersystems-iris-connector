@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-TLS through the connector (spec 008, FR-004..FR-010d): the cell's own login with `sslConfig`, through
+TLS through the connector: the cell's own login with `sslConfig`, through
 `IrisConnection` and its Test Connection steps, against a real server. The `iris_tls` fixture turns optional TLS on
 (latest-em cells only; the other cells skip).
 """

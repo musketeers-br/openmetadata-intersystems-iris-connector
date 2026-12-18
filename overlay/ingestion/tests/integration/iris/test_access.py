@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Access gaps against a real IRIS (spec 005). The connector lists and reads each schema as the framework does per
+Access gaps against a real IRIS. The connector lists and reads each schema as the framework does per
 table, without an OpenMetadata server, for the cell's login (conftest: `iris_cell`, `iris_engine`). Schema
 `Restricted` holds a table the readers may only reference, one they may read one column of, and one they hold no
 privilege on (data/seed.py, `EXPECTED["restricted"]`).

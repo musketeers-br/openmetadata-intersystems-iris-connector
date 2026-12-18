@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-The IRIS test-suite interface (spec 006 FR-012a, ADR-0016 amendment).
+The IRIS test-suite interface (ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures).
 
 Some built-in tests give a wrong verdict on IRIS without any error: the regex tests (IRIS SQL has no regular-expression
 predicate, and OpenMetadata falls back to LIKE with the regex as the pattern), and in-set, not-in-set and unique on
@@ -41,7 +41,7 @@ STREAM_COLUMN = {
     "columnValuesToBeUnique": "IRIS does not compare stream values in GROUP BY",
     "columnValuesMissingCount": "conditions on stream columns are not supported",
 }
-# The stream types of spec 003's map: longvarchar -> TEXT, longvarbinary -> BLOB.
+# The stream types of the type map: longvarchar -> TEXT, longvarbinary -> BLOB.
 STREAM_TYPES = frozenset({DataType.TEXT, DataType.BLOB})
 
 

@@ -9,7 +9,8 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-VECTOR enrichment (spec 004, ADR-0007): VECTOR columns, which the SQL catalog reports as varchar, are cataloged as
+VECTOR enrichment (ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment): VECTOR
+columns, which the SQL catalog reports as varchar, are cataloged as
 ARRAY of their element type from one read of %Dictionary.CompiledProperty per run; without access, one hint per run.
 No IRIS and no OpenMetadata server needed.
 """

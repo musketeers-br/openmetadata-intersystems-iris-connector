@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006 (T005): the expected-values module agrees with hand counts and with the loader's row counts.
+The expected-values module agrees with hand counts and with the loader's row counts.
 No IRIS needed.
 """
 

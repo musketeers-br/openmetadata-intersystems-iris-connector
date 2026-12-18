@@ -21,6 +21,13 @@ exit 0, every check passed, branch commit `38451bf`, tree `331a04f024c506948ca32
 to Node 26 and Yarn 4, and its Python logging-debt guard is red on the base itself; check 2 judges that guard against
 the base (see the contract).
 
+## Run 4, 2026-12-18
+
+[Run 4](report-4.md) answers the first review of the pull request: this repository's `dade58d` on OpenMetadata `main`
+at `c4a1c86` (the base moved from `5769fe5`), exit 0, every check passed, branch commit `f4d688c`, tree
+`d5bf6484506d7423f6d869adf0f26810d680823e`. `NestedSecretConverterCoverageTest` on that output: 2 tests, 0 failures
+(`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
+
 ## Acceptance checklist
 
 | Item | Result |

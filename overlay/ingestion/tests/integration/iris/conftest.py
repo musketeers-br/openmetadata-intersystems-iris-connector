@@ -233,7 +233,7 @@ def om_client():
 
 @pytest.fixture
 def run_status():
-    """The step's Status, fed by the framework's warning handler (spec 006 research R2)."""
+    """The step's Status, fed by the framework's warning handler."""
     from tests.integration.iris.profiler_harness import step_status
 
     with step_status() as status:

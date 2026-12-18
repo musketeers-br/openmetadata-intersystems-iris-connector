@@ -9,7 +9,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-SQL compilation the IRIS connector needs for OpenMetadata's profiler and data-quality expressions (spec 006).
+SQL compilation the IRIS connector needs for OpenMetadata's profiler and data-quality expressions.
 
 IRIS 2026.3 refuses COALESCE(<expr>, ?) when the second argument is an untyped bound parameter
 (SQLCODE -378, "Datatype mismatch, explicit CAST is required"); 2026.1 accepts it. OpenMetadata's null count
@@ -17,7 +17,7 @@ IRIS 2026.3 refuses COALESCE(<expr>, ?) when the second argument is an untyped b
 the profiler computes all of a column's static metrics in one query, so the column lost all of them.
 
 For the IRIS dialect only, COALESCE is compiled with its bound values written as literals: the same SQL, a constant
-in place of `?`. Recorded in GAP-REPORT.md; removable when IRIS accepts the parameter again.
+in place of `?`. Removable when IRIS accepts the parameter again.
 Imported by service_spec.py so that it is registered whenever the connector is used.
 """
 

@@ -17,7 +17,7 @@ Environment: OM_HOST_PORT (e.g. http://localhost:8585/api) and OM_JWT. Without t
 skipped before any IRIS fixture is set up. The IRIS side runs as the administrator by design, with the
 settings from `iris_admin_service_connection`.
 
-Ingesting schemas and tables belongs to spec 002: the schema filter below matches nothing, so this test
+Ingesting schemas and tables belongs to the metadata tests: the schema filter below matches nothing, so this test
 only asserts the service and the Database.
 """
 

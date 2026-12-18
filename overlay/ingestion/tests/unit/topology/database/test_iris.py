@@ -50,8 +50,9 @@ from metadata.utils.filters import filter_by_schema
 from metadata.utils.importer import MissingPluginException
 
 PASSWORD = "S3cret!pw"
-# Dialect version the ADR-0015 presets were reviewed against. A new dialect release may have fixed
-# GAP-004 / GAP-005: re-evaluate preset_dialect_state, then update this constant.
+# Dialect version the ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads presets were reviewed
+# against. A new dialect release may have fixed
+# the dialect's version and dictionary-access limitations: re-evaluate preset_dialect_state, then update this constant.
 REVIEWED_DIALECT_VERSION = "1.0.2"
 
 
@@ -286,7 +287,7 @@ class TestDialectPresets:
         except importlib_metadata.PackageNotFoundError:
             pytest.skip("the iris extra is not installed")
         assert installed == REVIEWED_DIALECT_VERSION, (
-            "The dialect changed: check whether GAP-004 / GAP-005 are fixed and drop the presets if so"
+            "The dialect changed: check whether the version and dictionary-access limitations are fixed and drop the presets if so"
         )
 
 
@@ -511,7 +512,7 @@ class Test002Lineage:
 
 
 class Test002IdentityRegression:
-    """ADR-0005: every read is keyed on (schema, name); a name alone would merge Clinic.Patient and Billing.Patient."""
+    """Every read is keyed on (schema, name); a name alone would merge Clinic.Patient and Billing.Patient."""
 
     def test_the_unique_constraint_query_joins_and_binds_on_schema_and_table(self):
         query = " ".join(IRIS_UNIQUE_CONSTRAINTS.split())
@@ -544,7 +545,10 @@ class Test002IdentityRegression:
 
 
 class Test002DefaultSchemaFilter:
-    """ADR-0009: the connection's default applies when the pipeline has no schema pattern; a pipeline pattern wins."""
+    """
+    The connection's default applies when the pipeline has no schema pattern; a pipeline pattern wins.
+    See ADR:2026-12-17-the-iris-default-schema-filter-yields-to-the-pipelines-schema-filter.
+    """
 
     @staticmethod
     def _source(pipeline_pattern):

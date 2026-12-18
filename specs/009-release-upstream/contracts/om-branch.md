@@ -38,7 +38,8 @@ The diff against the base lists exactly these paths and nothing else.
 | Tests | `ingestion/tests/unit/topology/database/test_iris*.py`; `ingestion/tests/integration/iris/**` |
 | Schema | `openmetadata-spec/.../connections/database/irisConnection.json`; the `Iris` entries in `databaseService.json` |
 | Test connection | `openmetadata-service/.../testConnections/database/iris.json` |
-| Server masking | `IrisConnectionClassConverter.java` and its registration in `ClassConverterFactory.java` |
+| Server masking | the nested entry for `IrisConnection` in `ClassConverterFactory.java` (`authType` and `sslConfig`); no converter class of its own |
+| Decision records | `docs/decisions/2026-12-17-*.md`: the six records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types) |
 | Packaging | the `iris` plugin entry in `ingestion/setup.py`; `ingestion/uv.lock` is never patched: the command regenerates it with `uv lock` and OpenMetadata's pinned uv (no `--exclude-newer`) |
 | Profiler | `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry) |
 | UI registration | the three registration files, the two display-name files (the name "InterSystems Iris" in the cards and in the explore labels), the icon and its licence note |
@@ -46,7 +47,7 @@ The diff against the base lists exactly these paths and nothing else.
 | Help panel | `public/locales/en-US/Database/Iris.md` |
 | Licence | `ingestion/LICENSE` stays OpenMetadata's; every added Python file carries its header |
 
-Never in the branch: `.specify/`, `specs/`, `docs/adr/`, `demo/`, `fixtures/`, `GAP-REPORT.md`, `README.md` of this
+Never in the branch: `.specify/`, `specs/`, this repository's `docs/adr/` (the records the branch needs are written again, for OpenMetadata, in its own `docs/decisions/`), `demo/`, `fixtures/`, `GAP-REPORT.md`, `README.md` of this
 repository, scripts, any driver or dialect source, any build artifact (`target/`, `node_modules/`, caches),
 any file outside the table. The connector docs page is not in this branch (research R10).
 

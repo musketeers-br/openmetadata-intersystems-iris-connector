@@ -57,8 +57,9 @@ from metadata.utils import fqn as fqn_utils
 
 def apply_default_schema_filter(source) -> None:
     """
-    ADR-0009: the framework filters with the pipeline's schemaFilterPattern only. When the pipeline has none,
-    use the connection's default (irisConnection.json); a pipeline pattern replaces it completely, never merged.
+    The framework filters with the pipeline's schemaFilterPattern only. When the pipeline has none, use the
+    connection's default (irisConnection.json); a pipeline pattern replaces it completely, never merged.
+    See ADR:2026-12-17-the-iris-default-schema-filter-yields-to-the-pipelines-schema-filter.
     """
     pattern = source.source_config.schemaFilterPattern
     if pattern is None or not (pattern.includes or pattern.excludes):
@@ -78,7 +79,8 @@ class IrisSource(CommonDbSourceService):
         return source
 
     def get_database_names(self) -> Iterable[str]:
-        # One service connects to one Namespace, which is the Database (ADR-0004).
+        # One service connects to one Namespace, which is the Database
+        # (ADR:2026-12-17-one-iris-service-is-one-namespace-and-the-namespace-is-the-database).
         # Do not call set_inspector(): it writes service_connection.database, which this model lacks.
         yield self.service_connection.namespace
 
@@ -87,8 +89,10 @@ class IrisSource(CommonDbSourceService):
     @contextmanager
     def report_access_gap(self, fqn: str, feature: str, schema: str, name: str | None = None):
         """
-        Record one IRIS-ACCESS status warning (ADR-0008) for a failed read of one object feature, then go on.
-        A schema-level read (spec 005) passes no name, and the message names the schema alone.
+        Record one IRIS-ACCESS status warning
+        (ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures) for a failed read of one
+        object feature, then go on.
+        A schema-level read passes no name, and the message names the schema alone.
         """
         try:
             yield
@@ -167,9 +171,10 @@ class IrisSource(CommonDbSourceService):
 
     def map_column_types(self, schema_name: str, table_name: str, columns: list[Any]) -> None:
         """
-        ADR-0006: resolve each column's type from its own INFORMATION_SCHEMA.COLUMNS row through the one type table,
-        not from the dialect's reflected type (GAP-008). Sets `type` and `system_data_type`; the framework builds the
-        column from them. An unmapped type is cataloged as UNKNOWN with one IRIS-UNKNOWN-TYPE warning per type per run.
+        Resolve each column's type from its own INFORMATION_SCHEMA.COLUMNS row through the one type table, not from
+        the dialect's reflected type. Sets `type` and `system_data_type`; the framework builds the column from them.
+        An unmapped type is cataloged as UNKNOWN with one IRIS-UNKNOWN-TYPE warning per type per run.
+        See ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment.
         """
         if not columns:
             return
@@ -197,7 +202,8 @@ class IrisSource(CommonDbSourceService):
 
     def enrich_vector_columns(self, schema_name: str, table_name: str, columns: list[Any]) -> None:
         """
-        ADR-0007: the SQL catalog reports VECTOR as varchar, so spec 003 catalogs it as VARCHAR. Replace `type` and
+        ADR:2026-12-17-iris-column-types-come-from-one-table-and-vector-is-optional-enrichment: the SQL catalog reports
+        VECTOR as varchar, so it is cataloged as VARCHAR. Replace `type` and
         `system_data_type` of the columns the class dictionary names as %Library.Vector with ARRAY of the element type
         and VECTOR(<TYPE>, <dim>), or VECTOR(<TYPE>) for a VECTOR without a length. Only varchar columns can be
         VECTOR; a table without one reads nothing.
@@ -229,7 +235,8 @@ class IrisSource(CommonDbSourceService):
         """
         The run's VECTOR columns, {(schema, table, column): parameters}, read once from %Dictionary.CompiledProperty.
         When the read fails (a login without SELECT on it), the run gets one IRIS-VECTOR-GRANT hint with the first line
-        of the error, and an empty result. The ADR-0015 preset is not consulted: it probes PropertyDefinition, which
+        of the error, and an empty result. The ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads
+        preset is not consulted: it probes PropertyDefinition, which
         the dialect reads, and a login can hold either grant without the other.
         """
         if "_vector_cache" in self.__dict__:

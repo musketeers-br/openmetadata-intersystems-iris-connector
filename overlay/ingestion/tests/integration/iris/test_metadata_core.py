@@ -9,14 +9,14 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Metadata core ingestion against a real IRIS (spec 002).
+Metadata core ingestion against a real IRIS.
 
 Part A needs only an IRIS container with the shared fixtures: it drives the connector's catalog reads
 (columns, keys, descriptions, view definitions, filters) directly, as the framework does per table.
 Part B runs the real workflow and needs an OpenMetadata server built from the overlay (make om-image):
 OM_HOST_PORT (e.g. http://localhost:8585/api) and OM_JWT; it is skipped otherwise.
 
-The cell (release track x login) and the shared fixtures come from spec 001's conftest (`iris_cell`,
+The cell (release track x login) and the shared fixtures come from the conftest (`iris_cell`,
 `iris_service_connection`, `iris_admin_engine`); the expected objects from `data/seed.py` (`EXPECTED`).
 Tests create objects only in `Scratch` and never touch the sentinel `Scratch.Keep`.
 """
@@ -169,7 +169,7 @@ class TestAccessGaps:
             ("AI", "Embedding"),
         ):
             _table(source, schema, table)
-        # Spec 004 adds one IRIS-VECTOR-GRANT hint for a login without the dictionary grant; it is not an access gap.
+        # A login without the dictionary grant gets one IRIS-VECTOR-GRANT hint; it is not an access gap.
         assert [w for w in source.status.warnings if "IRIS-ACCESS" in str(w)] == []
 
     def test_a_real_privilege_error_is_reported_not_raised(self, source, iris_cell):
@@ -235,7 +235,7 @@ def _run(config, lineage=False):
 
     if lineage:
         config["source"]["type"] = "iris-lineage"
-        # Query-log lineage is spec 010: its defaults would make the run report an error here.
+        # Query-log lineage is not part of this connector version: its defaults would make the run report an error here.
         config["source"]["sourceConfig"]["config"] = {
             "type": "DatabaseLineage",
             "processViewLineage": True,

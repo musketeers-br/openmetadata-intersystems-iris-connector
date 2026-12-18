@@ -9,7 +9,8 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 """
-Spec 006 (ADR-0016): the IRIS sampler. Unquoted CTE names, no random function, no percentage sampling, and the
+The IRIS sampler (ADR:2026-12-17-iris-access-gaps-and-unsupported-features-are-warnings-never-failures). Unquoted CTE
+names, no random function, no percentage sampling, and the
 warnings recorded once per run through the step's warning handler. No IRIS: the sampler is built offline (no query
 runs) and its SQL is compiled with the IRIS dialect.
 """
@@ -162,7 +163,7 @@ def test_skips_are_skippable_for_the_sample_data_step():
     assert not IrisSampler.is_skippable_sampling_error(RuntimeError("x"))
 
 
-# --- spec 006 FR-013a: the readability check ---
+# --- the readability check ---
 
 
 class _Session:
