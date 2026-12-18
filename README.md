@@ -79,8 +79,9 @@ and the log line (the warnings of the connector start with `IRIS-`).
 
 ## Upstream
 
-The connector is being prepared as a pull request to OpenMetadata. The link will be here when it is open. The
-plan and the checklist are in [docs/release/](docs/release/).
+The connector's pull request to OpenMetadata is open as a Draft:
+[open-metadata/OpenMetadata#40929](https://github.com/open-metadata/OpenMetadata/pull/40929) (it fixes issue 21743). The plan and the checklist are in
+[docs/release/](docs/release/).
 
 ## Layout
 
