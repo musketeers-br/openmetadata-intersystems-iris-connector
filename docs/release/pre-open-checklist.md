@@ -41,3 +41,6 @@ Upstream section), the user records "delivered" here with the date.
 - 2026-12-17: delivered. The pull request is [open-metadata/OpenMetadata#40929](https://github.com/open-metadata/OpenMetadata/pull/40929), opened as a Draft from
   `feature/iris-connector` (commit `38451bf`, base `main` at `5769fe5`), titled "Fixes 21743: Add an InterSystems IRIS
   database connector". It stays a Draft until the screen recording is checked and it is marked ready.
+- 2026-12-19: delivery check done (T038). The repository is public with a complete README, the pull request is open (no longer a
+  Draft) and linked in the README's Upstream section, and the Open Exchange listing is submitted and live, with approval pending.
+  The upstream branch has been rebuilt since (see the om-branch reports); the pull request is kept alive per `maintenance.md`.
