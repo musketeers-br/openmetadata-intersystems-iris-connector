@@ -39,9 +39,9 @@ The diff against the base lists exactly these paths and nothing else.
 | Schema | `openmetadata-spec/.../connections/database/irisConnection.json`; the `Iris` entries in `databaseService.json` |
 | Test connection | `openmetadata-service/.../testConnections/database/iris.json` |
 | Server masking | the nested entry for `IrisConnection` in `ClassConverterFactory.java` (`authType` and `sslConfig`); no converter class of its own |
-| Decision records | `docs/decisions/2026-12-17-*.md`: the six records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types) |
+| Decision records | `docs/decisions/<date>-*.md`: the connector's records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types, the VECTOR map, the profile query) |
 | Packaging | the `iris` plugin entry in `ingestion/setup.py`; `ingestion/uv.lock` is never patched: the command regenerates it with `uv lock` and OpenMetadata's pinned uv (no `--exclude-newer`) |
-| Profiler | `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry) |
+| Profiler | `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry); the IRIS median is compiled in the connector's own `iris/compiles.py` |
 | UI registration | the three registration files, the two display-name files (the name "InterSystems Iris" in the cards and in the explore labels), the icon and its licence note |
 | UI generated files | `src/generated/**`, `src/jsons/ingestionSchemas/*`, `public/jsons/connectionSchemas/**` **regenerated for the chosen base** (they are committed upstream; this repository never stores them) |
 | Help panel | `public/locales/en-US/Database/Iris.md` |
@@ -78,7 +78,12 @@ the type column, card and filter of the services list, because they change how e
    the Python files the branch adds or changes. The report prints both counts (base and branch). Any other failure of
    the Python check fails check 2.
 3. Generated-file freshness: the generated Python models and the committed UI generated files match what the
-   branch's schemas produce.
+   branch's schemas produce. When the base's own committed UI files are stale (regenerating on the untouched base
+   changes them), that is the base's drift: the report lists it as a NOTICE with the file count and every file, it does
+   not fail the check, and the branch carries only what the connector's schemas change relative to the base's own
+   regeneration (`git merge-tree` of the base, the base's regeneration and the branch's regeneration). A failed
+   generation, a drift that overlaps the connector's change so it cannot be separated, or generated files of the branch
+   that differ from that regeneration still fail the check.
 4. The driver enters only through the `iris` plugin entry of `ingestion/setup.py`, and no core dependency changed. The report lists the extras that install it (`iris`, and `all`, `all-dev-env` and `slim`, which `setup.py` builds from every plugin not on its exclusion lists), next to those that install `hdbcli` and `teradatasql`.
 5. Licence headers on every added Python file.
 6. The connector's unit tests pass in the branch's own environment.

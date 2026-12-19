@@ -14,11 +14,12 @@ OpenMetadata's null count and between-bounds checker generate. The connector com
 dialect with its bound values written as literals. No IRIS.
 """
 
-from sqlalchemy import Column, Integer, MetaData, Table, column, func, literal, select
+from sqlalchemy import Column, Integer, MetaData, Numeric, Table, column, func, literal, select
 from sqlalchemy.dialects import postgresql, registry
 
 import metadata.ingestion.source.database.iris.service_spec  # noqa: F401  (registers the IRIS compiles)
 from metadata.profiler.metrics.registry import Metrics
+from metadata.profiler.orm.functions.median import MedianFn
 
 IRIS = registry.load("iris")()
 TABLE = Table("Patient", MetaData(), Column("Weight", Integer), schema="Clinic")
@@ -53,3 +54,13 @@ def test_column_arguments_are_unchanged():
 def test_other_dialects_keep_their_parameters():
     sql = _sql(func.coalesce(func.sum(column("Weight")), 0), dialect=postgresql.dialect())
     assert "coalesce(sum(" in sql and ", %(coalesce_" in sql
+
+
+def test_the_median_is_registered_by_the_connectors_own_module():
+    """No patch to OpenMetadata's median module is needed: importing `compiles` registers the IRIS form."""
+    median = Table("Patient", MetaData(), Column("Weight", Numeric(5, 2)), schema="Clinic")
+    expression = MedianFn(column("Weight", Numeric(5, 2)), "Patient", 0.5)
+    sql = str(select(expression).select_from(median).compile(dialect=IRIS, compile_kwargs={"literal_binds": True}))
+    assert "ROW_NUMBER() OVER (ORDER BY Weight)" in sql.replace('"', "")
+    assert "FROM Clinic.Patient WHERE" in sql.replace('"', "")
+    assert "ROUND(0.5 * temp.total_count, 0)" in sql

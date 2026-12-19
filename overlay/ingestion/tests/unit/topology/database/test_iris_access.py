@@ -23,6 +23,8 @@ from sqlalchemy.exc import OperationalError
 
 from metadata.generated.schema.entity.data.table import TableType
 from metadata.ingestion.api.status import Status
+from metadata.ingestion.source.database.common_db_source import CommonDbSourceService
+from metadata.ingestion.source.database.iris import metadata
 from metadata.ingestion.source.database.iris.metadata import IrisSource
 from metadata.ingestion.source.database.iris.queries import (
     IRIS_COLUMN_TYPES,
@@ -206,6 +208,38 @@ def test_a_schema_message_names_the_schema_alone():
         {SCHEMA_FQN: f"IRIS-ACCESS: cannot read tables of S: {FIRST_LINE}"},
         {SCHEMA_FQN: f"IRIS-ACCESS: cannot read views of S: {FIRST_LINE}"},
     ]
+
+
+@pytest.mark.parametrize(
+    ("method", "feature"), [("query_table_names_and_types", "tables"), ("query_view_names_and_types", "views")]
+)
+def test_a_listing_that_fails_while_it_is_iterated_is_one_warning(method, feature, monkeypatch):
+    """A parent that returns a generator raises on the first `next`, after the `with` block has ended."""
+
+    def lazy(self, schema_name):
+        raise _db_error()
+        yield  # makes this a generator: nothing runs until the first next()
+
+    monkeypatch.setattr(CommonDbSourceService, method, lazy)
+    source = _source()
+    assert list(getattr(source, method)("S")) == []
+    assert source.status.warnings == [{SCHEMA_FQN: f"IRIS-ACCESS: cannot read {feature} of S: {FIRST_LINE}"}]
+
+
+def test_a_repeat_below_the_cap_is_not_reported_again():
+    source = _source(inspector=_Inspector({"get_table_names"}))
+    source.query_table_names_and_types("S")
+    source.query_table_names_and_types("S")
+    assert len(source.status.warnings) == 1
+
+
+def test_past_the_cap_a_new_object_is_still_reported_and_the_set_stops_growing(monkeypatch):
+    monkeypatch.setattr(metadata, "REPORT_CAP", 2)
+    source = _source(inspector=_Inspector({"get_table_names"}))
+    for schema in ("A", "B", "C", "D"):
+        source.query_table_names_and_types(schema)
+    assert len(source.status.warnings) == 4
+    assert len(vars(source)["_access_gaps_reported"]) == 2
 
 
 def test_listings_return_the_framework_names_and_types():

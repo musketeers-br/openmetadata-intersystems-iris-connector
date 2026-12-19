@@ -25,6 +25,7 @@ from sqlalchemy.exc import OperationalError
 from metadata.generated.schema.entity.data.table import DataType
 from metadata.ingestion.api.status import Status
 from metadata.ingestion.source.database.column_type_parser import ColumnTypeParser
+from metadata.ingestion.source.database.iris import metadata
 from metadata.ingestion.source.database.iris.metadata import IrisSource
 from metadata.ingestion.source.database.iris.queries import IRIS_COLUMN_TYPES, IRIS_VECTOR_COLUMNS
 from metadata.ingestion.source.database.iris.types import (
@@ -355,6 +356,16 @@ def test_unusable_parameters_warn_once_per_column_and_keep_the_column():
             "'DATATYPE,DOUBLE,LEN,zero'; cataloged as VARCHAR"
         }
     ]
+
+
+def test_past_the_cap_an_unparsable_column_is_still_reported_and_the_set_stops_growing(monkeypatch):
+    monkeypatch.setattr(metadata, "REPORT_CAP", 2)
+    vectors = [("AI", f"T{n}", None, "Vec", "DATATYPE,DOUBLE,LEN,zero") for n in range(4)]
+    source = _source(_Connection(vectors))
+    for n in range(4):
+        source.enrich_vector_columns("AI", f"T{n}", [_varchar("Vec")])
+    assert len(_params(source)) == 4
+    assert len(vars(source)["_vector_params_reported"]) == 2
 
 
 def test_an_unknown_element_is_array_of_unknown_with_one_warning():
