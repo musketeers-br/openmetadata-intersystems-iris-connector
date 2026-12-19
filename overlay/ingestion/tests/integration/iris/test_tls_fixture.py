@@ -140,7 +140,7 @@ def test_failed_start_leaves_no_local_files():
     from tests.integration.iris.tls import IrisTls
 
     tls = IrisTls("127.0.0.1", 1, "unused", "unused")  # nothing listens on port 1
-    with pytest.raises(Exception):  # noqa: B017 - only the cleanup matters here
+    with pytest.raises(RuntimeError, match="COMMUNICATION LINK ERROR"):  # the driver's error for a closed port
         tls.start()
     local = tls._local  # pylint: disable=protected-access
     assert local is not None and local.exists()  # written for the attempt over TLS

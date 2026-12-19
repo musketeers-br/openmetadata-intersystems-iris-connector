@@ -15,17 +15,22 @@ driver and no server are involved.
 """
 
 import configparser
+import gc
 import logging
 import os
 import stat
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from metadata.generated.schema.entity.services.connections.database.irisConnection import (
     IrisConnection as IrisConnectionConfig,
 )
+from metadata.ingestion.source.database.iris import connection as iris_connection
 from metadata.ingestion.source.database.iris.connection import (
+    IrisConnection,
     drop_tls_settings_file,
     prepare_tls,
     with_timeout_hint,
@@ -166,3 +171,58 @@ def test_other_errors_are_not_changed():
 
     with pytest.raises(RuntimeError, match=r"^password expired$"):
         with_timeout_hint(step, False)()
+
+
+# --- the PEM files follow the engine's lifetime ---
+
+
+class _Engine:
+    """Stands in for the SQLAlchemy engine: a plain object that supports weak references."""
+
+    def dispose(self):
+        """Nothing to release."""
+
+
+@pytest.fixture
+def client_factory(monkeypatch):
+    """`_get_client` without the driver or a server; the managers it builds are recorded."""
+    managers = []
+    real_prepare = iris_connection.prepare_tls
+
+    def prepare(connection):
+        arguments, manager = real_prepare(connection)
+        managers.append(manager)
+        return arguments, manager
+
+    monkeypatch.setitem(sys.modules, "sqlalchemy_intersystems_iris", ModuleType("sqlalchemy_intersystems_iris"))
+    monkeypatch.setattr(iris_connection, "prepare_tls", prepare)
+    monkeypatch.setattr(iris_connection, "create_generic_db_connection", lambda **_: _Engine())
+    monkeypatch.setattr(iris_connection.event, "listen", lambda *_, **__: None)
+    return managers
+
+
+def _pem_files(manager):
+    return [Path(manager.ca_file_path), Path(manager.cert_file_path), Path(manager.key_file_path)]
+
+
+def test_the_pem_files_are_removed_when_the_engine_is_collected(client_factory):
+    """The framework drops the connection owner and keeps the engine; nothing calls `close()`."""
+    engine = IrisConnection(config(caCertificate=CA, sslCertificate=CERT, sslKey=KEY))._get_client()
+    files = _pem_files(client_factory[0])
+    assert all(path.exists() for path in files)
+    del engine
+    gc.collect()
+    assert not any(path.exists() for path in files)
+
+
+def test_a_disposed_engine_keeps_its_files_and_a_later_close_is_harmless(client_factory):
+    """A disposed engine may open new connections, which read the files again."""
+    owner = IrisConnection(config(caCertificate=CA, sslCertificate=CERT, sslKey=KEY))
+    engine = owner._get_client()
+    files = _pem_files(client_factory[0])
+    engine.dispose()
+    assert all(path.exists() for path in files)
+    owner.close()
+    assert not any(path.exists() for path in files)
+    del engine
+    gc.collect()  # the finalizer runs on files that are already gone

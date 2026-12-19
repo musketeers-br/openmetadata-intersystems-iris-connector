@@ -683,3 +683,29 @@ handles itself with nothing to report. An issue is opened only after both develo
   appears under the header.
 - **User workaround:** read the connector's sections below the header (`demo/README.md`, step 4, says to scroll).
 - **Upstream:** not raised yet.
+
+### GAP-026 — The connector reads no query log for IRIS, so query-log lineage is not supported
+
+- **Component:** OpenMetadata
+- **IRIS tracks:** latest-em not tested; latest-cd not tested; latest-preview not tested (found by reading the
+  OpenMetadata base class; not yet run against a server)
+- **Found in spec:** 012-review-round-3
+- **Reproduction:** run an ingestion with the lineage defaults (`processQueryLineage` is on) and no `queryLogFilePath`:
+
+  ```bash
+  # in OpenMetadata's sources (.om/), main c4a1c864
+  cd ingestion/src/metadata/ingestion/source/database
+  grep -n "def get_sql_statement" -A8 query_parser_source.py
+  grep -n "yield_table_query\|get_sql_statement" lineage_source.py
+  ```
+
+  The base class reads one row per executed statement (`query_text`, user, start and end time) with SQL that each
+  connector supplies as `sql_stmt`. The connector supplies none for IRIS.
+- **Expected:** query-log lineage from a query log, as for the connectors that supply `sql_stmt`.
+- **Actual:** the connector does not read a query log for IRIS, so the base class has no statements to parse.
+  Whether the server keeps a log the connector could read has not been checked.
+- **Connector behavior:** view lineage is produced. When `processQueryLineage` is on and no `queryLogFilePath` is
+  set, the run records one `IRIS-LINEAGE-UNSUPPORTED` warning and yields no query lineage. A `queryLogFilePath` still
+  works, because the base reads the file without asking the connector for SQL.
+- **User workaround:** turn off `processQueryLineage`, or give a `queryLogFilePath` with the statements to parse.
+- **Upstream:** not raised yet.

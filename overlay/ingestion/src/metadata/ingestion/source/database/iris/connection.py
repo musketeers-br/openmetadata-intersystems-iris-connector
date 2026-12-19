@@ -17,6 +17,7 @@ import os
 import re
 import threading
 import uuid
+import weakref
 from functools import partial, update_wrapper
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -241,12 +242,16 @@ def _check_views(engine: Engine, schema_filter: FilterPattern | None) -> None:
 class IrisConnection(BaseConnection[IrisConnectionConfig, Engine]):
     def _get_client(self) -> Engine:
         try:
+            # Imported here because the driver is an optional extra: a missing one raises MissingPluginException.
             import sqlalchemy_intersystems_iris  # noqa: F401  pylint: disable=import-outside-toplevel
         except ImportError as exc:
             raise MissingPluginException("iris") from exc
 
         tls_arguments, ssl_manager = prepare_tls(self.service_connection)
         if ssl_manager:
+            # `close()` removes the files when the owner is closed. The framework's helpers drop the owner and keep the
+            # engine, so the files also go when the engine is garbage collected or the interpreter exits. A disposed
+            # engine can still open connections, so disposing does not remove them.
             self._on_close(ssl_manager.cleanup_temp_files)
 
         engine = create_generic_db_connection(
@@ -259,6 +264,8 @@ class IrisConnection(BaseConnection[IrisConnectionConfig, Engine]):
             "do_connect",
             lambda dialect, _record, args, kwargs: preset_dialect_state(dialect, args, kwargs),
         )
+        if ssl_manager:
+            weakref.finalize(engine, ssl_manager.cleanup_temp_files)
         return engine
 
     def test_connection(

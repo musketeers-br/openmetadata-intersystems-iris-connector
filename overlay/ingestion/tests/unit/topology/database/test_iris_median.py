@@ -18,6 +18,7 @@ from sqlalchemy import Column, Integer, MetaData, Numeric, Table, column, select
 from sqlalchemy.dialects import registry
 from sqlalchemy.exc import CompileError
 
+from metadata.ingestion.source.database.iris import compiles  # noqa: F401  registers the IRIS median
 from metadata.profiler.orm.functions.median import MedianFn
 from metadata.profiler.orm.registry import Dialects
 

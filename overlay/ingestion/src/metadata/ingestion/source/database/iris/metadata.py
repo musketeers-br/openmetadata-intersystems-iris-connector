@@ -55,6 +55,21 @@ from metadata.ingestion.source.database.iris.types import (
 )
 from metadata.utils import fqn as fqn_utils
 
+# The per-run sets that keep one warning per problem object stop growing at this many keys.
+REPORT_CAP = 1000
+
+
+def first_report(seen: set, key) -> bool:
+    """
+    Whether a warning for `key` is to be recorded now. Keys are remembered up to REPORT_CAP; past it a key is not
+    stored, so a repeat may be reported again, but no warning is lost and the set stays bounded.
+    """
+    if key in seen:
+        return False
+    if len(seen) < REPORT_CAP:
+        seen.add(key)
+    return True
+
 
 def apply_default_schema_filter(source) -> None:
     """
@@ -103,8 +118,7 @@ class IrisSource(CommonDbSourceService):
             where = schema if name is None else f"{schema}.{name}"
             # Once per object and feature: keys are read in three steps but count as one feature.
             reported = vars(self).setdefault("_access_gaps_reported", set())
-            if (fqn, feature) not in reported:
-                reported.add((fqn, feature))
+            if first_report(reported, (fqn, feature)):
                 self.status.warning(fqn, f"IRIS-ACCESS: cannot read {feature} of {where}: {first_line}")
 
     def _fqn(self, entity_type: type, **names) -> str:
@@ -124,6 +138,7 @@ class IrisSource(CommonDbSourceService):
     def _table_fqn(self, schema_name: str, table_name: str) -> str:
         return self._fqn(Table, schema_name=schema_name, table_name=table_name, skip_es_search=True)
 
+    # The base is a static method returning str; this one needs self and may return None.
     def get_table_description(self, schema_name: str, table_name: str, inspector) -> str | None:  # type: ignore[override]
         with self.report_access_gap(self._table_fqn(schema_name, table_name), "description", schema_name, table_name):
             return inspector.get_table_comment(table_name, schema_name).get("text")
@@ -139,6 +154,7 @@ class IrisSource(CommonDbSourceService):
             return str(definition).strip() if definition is not None else None
         return None
 
+    # The base is a static method; this one needs self to report access gaps.
     def _get_columns_with_constraints(self, schema_name: str, table_name: str, inspector):  # type: ignore[override]
         # Keys: PK, unique and foreign keys are read one by one so one unreadable kind does not hide the others.
         table_fqn = self._table_fqn(schema_name, table_name)
@@ -221,21 +237,20 @@ class IrisSource(CommonDbSourceService):
             column_fqn = self._fqn(Column, schema_name=schema_name, table_name=table_name, column_name=column["name"])
             facts = parse_vector_parameters(parameters)
             if facts is None:
-                if column_fqn not in warned:
-                    warned.add(column_fqn)
+                if first_report(warned, column_fqn):
                     self.status.warning(column_fqn, vector_params_message(parameters))
                 continue
             resolved = resolve_vector(facts)
             column["type"] = resolved.sqlalchemy_type
             column["system_data_type"] = resolved.display
-            if not resolved.known and column_fqn not in warned:
-                warned.add(column_fqn)
+            if not resolved.known and first_report(warned, column_fqn):
                 self.status.warning(column_fqn, vector_element_message(facts.element))
 
     def _vector_columns(self) -> dict[tuple[str, str, str], str]:
         """
         The run's VECTOR columns, {(schema, table, column): parameters}, read once from %Dictionary.CompiledProperty.
         Workers that ask while the read runs wait for it, and the cache is published only when it is complete.
+        See ADR:2026-12-19-iris-vector-columns-are-read-once-and-published-complete.
         When the read fails (a login without SELECT on it), the run gets one IRIS-VECTOR-GRANT hint with the first line
         of the error, and an empty result. The ADR:2026-12-17-the-iris-dialect-state-is-preset-from-plain-sql-reads
         preset is not consulted: it probes PropertyDefinition, which
@@ -264,14 +279,15 @@ class IrisSource(CommonDbSourceService):
         return self._fqn(DatabaseSchema, schema_name=schema_name, skip_es_search=True)
 
     def query_table_names_and_types(self, schema_name: str) -> Iterable[TableNameAndType]:
-        # The framework only logs a failed listing: the schema would be cataloged empty with no status entry.
+        # The framework only logs a failed listing: the schema would be cataloged empty with no status entry. The list
+        # is built inside the block, so a parent that returns a generator fails here and not after the block ended.
         with self.report_access_gap(self._schema_fqn(schema_name), "tables", schema_name):
-            return super().query_table_names_and_types(schema_name)
+            return list(super().query_table_names_and_types(schema_name))
         return []
 
     def query_view_names_and_types(self, schema_name: str) -> Iterable[TableNameAndType]:
         with self.report_access_gap(self._schema_fqn(schema_name), "views", schema_name):
-            return super().query_view_names_and_types(schema_name)
+            return list(super().query_view_names_and_types(schema_name))
         return []
 
     def get_columns_and_constraints(self, schema_name, table_name, db_name, inspector, table_type=None):

@@ -173,6 +173,7 @@ pipeline filter replaces this default completely.
 | The Connection Options field has no effect | the official dialect ignores the URL query; use Connection Arguments | [GAP-023](../../../GAP-REPORT.md#gap-023--the-official-dialect-ignores-the-url-query-so-connectionoptions-has-no-effect) |
 | TLS settings are per process, and `ISC_SSLconfigurations` is shared | the driver takes TLS from a settings file named by that variable; see Troubleshooting | [GAP-024](../../../GAP-REPORT.md#gap-024--the-driver-takes-tls-only-from-a-settings-file-named-by-a-process-wide-variable-and-does-not-check-the-host-name-by-default) |
 | In the service form's help panel, the Connection group's header talks of a warehouse | OpenMetadata shows the same header for every connector; the connector's help for the field follows below it | [GAP-025](../../../GAP-REPORT.md#gap-025--the-service-forms-help-panel-shows-warehouse-text-in-the-header-of-the-connection-group-for-every-connector) |
+| Query-log lineage is not supported | the connector reads no query log for IRIS; the run records one `IRIS-LINEAGE-UNSUPPORTED` warning, or set `queryLogFilePath` | [GAP-026](../../../GAP-REPORT.md#gap-026--the-connector-reads-no-query-log-for-iris-so-query-log-lineage-is-not-supported) |
 
 ## Troubleshooting
 

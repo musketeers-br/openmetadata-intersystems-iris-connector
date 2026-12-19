@@ -1,10 +1,12 @@
 # IRIS access gaps and unsupported features are warnings, never failures
 
 - **Status:** Accepted
-- **Revisions:** v1 2026-12-17 (initial); v2 2026-12-18 (a custom profile query is exempt from the percentage skip)
+- **Revisions:** v1 2026-12-17 (initial); v2 2026-12-18 (a custom profile query is exempt from the percentage skip);
+  v3 2026-12-19 (query-log lineage without a log file is one warning, `IRIS-LINEAGE-UNSUPPORTED`)
 - **Deciders:** The connector's authors
 - **Guard:** `test_iris_access_guard.py` (no silent handler in the package), `test_iris.py`, `test_iris_sampler.py`,
-  `test_iris_types.py`, `test_iris_vector.py` (the sampler tests for the profile query are the guard of the v2 amendment)
+  `test_iris_types.py`, `test_iris_vector.py`; `Test003QueryLineage` in `test_iris.py` guards the v3 amendment, and the
+  sampler tests for the profile query guard v2
 - **Related:** [OpenMetadata #21743](https://github.com/open-metadata/OpenMetadata/issues/21743)
 
 ## Context
@@ -17,7 +19,7 @@ failing the run to a debug log line that nobody sees.
 
 What the login cannot read, and what IRIS does not support, is recorded as a warning in the ingestion status with a
 fixed prefix, once per kind per run (per object and feature for access), and the run goes on. The prefixes are
-`IRIS-ACCESS`, `IRIS-UNKNOWN-TYPE`, `IRIS-VECTOR-GRANT`, `IRIS-VECTOR-PARAMS` and `IRIS-PROFILER-UNSUPPORTED`. A failure
+`IRIS-ACCESS`, `IRIS-UNKNOWN-TYPE`, `IRIS-VECTOR-GRANT`, `IRIS-VECTOR-PARAMS`, `IRIS-PROFILER-UNSUPPORTED` and `IRIS-LINEAGE-UNSUPPORTED`. A failure
 is caught at the smallest scope first: one object, then one feature of it. A test fails the build on any error handler in
 the package that neither re-raises nor records a warning.
 
@@ -36,3 +38,10 @@ substitute, and the connector does not emulate a random function.
 A table whose profile query supplies the rows is not skipped for a percentage below 100, and no warning is recorded for
 it. The base sampler reads the rows from the query and never applies the percentage, so the rule above applies only
 when no profile query is set.
+The record `ADR:2026-12-19-an-iris-profile-query-wins-over-a-percentage-sample` states this rule on its own.
+
+## Amendment (v3, 2026-12-19)
+
+The connector reads no query log for IRIS, so query-log lineage is not supported. With
+`processQueryLineage` on and no `queryLogFilePath`, the lineage source records one `IRIS-LINEAGE-UNSUPPORTED` warning per
+run and yields no query lineage; view lineage is unaffected, and a log file is still read.

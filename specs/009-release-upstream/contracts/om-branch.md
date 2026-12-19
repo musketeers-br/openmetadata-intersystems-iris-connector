@@ -39,9 +39,9 @@ The diff against the base lists exactly these paths and nothing else.
 | Schema | `openmetadata-spec/.../connections/database/irisConnection.json`; the `Iris` entries in `databaseService.json` |
 | Test connection | `openmetadata-service/.../testConnections/database/iris.json` |
 | Server masking | the nested entry for `IrisConnection` in `ClassConverterFactory.java` (`authType` and `sslConfig`); no converter class of its own |
-| Decision records | `docs/decisions/2026-12-17-*.md`: the six records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types) |
+| Decision records | `docs/decisions/<date>-*.md`: the connector's records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types, the VECTOR map, the profile query) |
 | Packaging | the `iris` plugin entry in `ingestion/setup.py`; `ingestion/uv.lock` is never patched: the command regenerates it with `uv lock` and OpenMetadata's pinned uv (no `--exclude-newer`) |
-| Profiler | `ingestion/src/metadata/profiler/orm/functions/median.py` (the IRIS median) and `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry) |
+| Profiler | `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry); the IRIS median is compiled in the connector's own `iris/compiles.py` |
 | UI registration | the three registration files, the two display-name files (the name "InterSystems Iris" in the cards and in the explore labels), the icon and its licence note |
 | UI generated files | `src/generated/**`, `src/jsons/ingestionSchemas/*`, `public/jsons/connectionSchemas/**` **regenerated for the chosen base** (they are committed upstream; this repository never stores them) |
 | Help panel | `public/locales/en-US/Database/Iris.md` |

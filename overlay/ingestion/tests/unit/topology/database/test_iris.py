@@ -13,6 +13,7 @@ Unit tests for the IRIS connector foundation. No IRIS and no OpenMetadata server
 """
 
 import sys
+from datetime import datetime
 from importlib import metadata as importlib_metadata
 from types import SimpleNamespace
 
@@ -37,6 +38,7 @@ from metadata.generated.schema.metadataIngestion.workflow import (
 from metadata.generated.schema.type.filterPattern import FilterPattern
 from metadata.ingestion.api.status import Status
 from metadata.ingestion.api.steps import InvalidSourceException
+from metadata.ingestion.source.database import lineage_source
 from metadata.ingestion.source.database.iris.connection import (
     IrisConnection,
     get_connection_url,
@@ -509,6 +511,64 @@ class Test002Lineage:
         }
         with pytest.raises(InvalidSourceException):
             IrisLineageSource.create(config, metadata=None)
+
+
+def _lineage_source(log_file=None, query_lineage=True):
+    """An IrisLineageSource that runs the base `_iter` with stubbed stages: view lineage yields one marker."""
+    source = IrisLineageSource.__new__(IrisLineageSource)
+    source.status = Status()
+    source.graph = source.procedure_graph_map = source.metadata = None
+    source.service_connection = _config()
+    flags = {
+        "enableTempTableLineage": False,
+        "processViewLineage": True,
+        "processStoredProcedureLineage": False,
+        "processQueryLineage": query_lineage,
+        "processCrossDatabaseLineage": False,
+        "crossDatabaseServiceNames": None,
+        "queryLogFilePath": log_file,
+    }
+    source.source_config = SimpleNamespace(**flags)
+    source.config = SimpleNamespace(serviceName="iris_test", sourceConfig=SimpleNamespace(config=source.source_config))
+    source.start = source.end = datetime(2026, 12, 19)
+    source.get_engine = lambda: [object()]
+    source.yield_view_lineage = lambda: iter(["view lineage"])
+    source.yield_query_lineage = lambda: iter(source.query_lineage_producer())
+    return source
+
+
+def _query_lineage_warnings(source):
+    return [r for entry in source.status.warnings for r in entry.values() if r.startswith("IRIS-LINEAGE-UNSUPPORTED")]
+
+
+class Test003QueryLineage:
+    """The base lineage run reaches `yield_table_query` with the default settings; the connector reads no query log for IRIS."""
+
+    @pytest.fixture(autouse=True)
+    def no_graph_stage(self, monkeypatch):
+        monkeypatch.setattr(lineage_source, "get_lineage_by_graph", lambda **_: [])
+
+    def test_the_default_run_gives_the_view_lineage_and_one_warning(self):
+        source = _lineage_source()
+        assert list(source._iter()) == ["view lineage"]
+        assert list(source._iter()) == ["view lineage"]  # a second pass in the same run
+        warnings = _query_lineage_warnings(source)
+        assert len(warnings) == 1
+        assert "processQueryLineage" in warnings[0]
+
+    def test_with_query_lineage_off_there_is_no_warning(self):
+        source = _lineage_source(query_lineage=False)
+        assert list(source._iter()) == ["view lineage"]
+        assert _query_lineage_warnings(source) == []
+
+    def test_a_query_log_file_is_still_read_without_a_warning(self, tmp_path):
+        log = tmp_path / "queries.csv"
+        log.write_text("query_type,query_text,start_time,end_time,duration,user_name,aborted\nSELECT,SELECT 1,,,,,\n")
+        source = _lineage_source(log_file=str(log))
+        source.dialect = SimpleNamespace(value="iris")
+        queries = list(source.get_table_query())
+        assert [q.query for q in queries] == ["SELECT 1"]
+        assert _query_lineage_warnings(source) == []
 
 
 class Test002IdentityRegression:

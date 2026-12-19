@@ -88,7 +88,8 @@ class IrisSampler(SQASampler):
     def _check_percentage(self) -> None:
         """
         Percentage sampling below 100% needs a random function: skip the table, with one warning per run.
-        A table whose profile query supplies the rows is never skipped.
+        A table whose profile query supplies the rows is never skipped
+        (ADR:2026-12-19-an-iris-profile-query-wins-over-a-percentage-sample).
         """
         if self.sample_query:
             return  # the base sampler reads the rows from the query and never applies a percentage
