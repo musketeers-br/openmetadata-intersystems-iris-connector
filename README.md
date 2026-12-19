@@ -79,7 +79,7 @@ and the log line (the warnings of the connector start with `IRIS-`).
 
 ## Upstream
 
-The connector's pull request to OpenMetadata is open as a Draft:
+The connector's pull request to OpenMetadata is open for review:
 [open-metadata/OpenMetadata#40929](https://github.com/open-metadata/OpenMetadata/pull/40929) (it fixes issue 21743). The plan and the checklist are in
 [docs/release/](docs/release/).
 
