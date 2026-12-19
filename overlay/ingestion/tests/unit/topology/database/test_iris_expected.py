@@ -49,7 +49,7 @@ def test_the_fixture_shapes_the_profiler_needs():
 def test_percentile_is_the_discrete_position():
     assert expected.percentile([4, None, 1, 3, 2], 0.5) == 2  # ROUND(0.5 * 4) = 2
     assert expected.percentile([1, 2, 3], 0.25) == 1  # ROUND(0.75) = 1
-    assert expected.percentile([7], 0.25) is None  # ROUND(0.25) = 0: no row
+    assert expected.percentile([7], 0.25) == 7  # ROUND(0.25) = 0, raised to the first row
     assert expected.percentile([None], 0.5) is None
 
 

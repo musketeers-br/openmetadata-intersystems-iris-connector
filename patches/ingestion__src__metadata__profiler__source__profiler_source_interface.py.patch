@@ -1,0 +1,15 @@
+diff --git a/ingestion/src/metadata/profiler/source/profiler_source_interface.py b/ingestion/src/metadata/profiler/source/profiler_source_interface.py
+index 64423859..97a7501d 100644
+--- a/ingestion/src/metadata/profiler/source/profiler_source_interface.py
++++ b/ingestion/src/metadata/profiler/source/profiler_source_interface.py
+@@ -46,6 +46,10 @@ class ProfilerSourceInterface(ABC):
+         """Get the profiler runner"""
+         raise NotImplementedError
+ 
++    def is_skippable_sampling_error(self, exc: Exception) -> bool:
++        """Whether `exc`, raised while creating the runner, only means this table is skipped (no failure)."""
++        return False
++
+     @staticmethod
+     def get_processing_engine(
+         config: DatabaseServiceProfilerPipeline,

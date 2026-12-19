@@ -55,7 +55,8 @@ from metadata.ingestion.source.database.iris.types import (
 )
 from metadata.utils import fqn as fqn_utils
 
-# The per-run sets that keep one warning per problem object stop growing at this many keys.
+# The per-run sets that keep one warning per problem object stop growing at this many keys
+# (ADR:2026-12-19-iris-warning-dedup-sets-are-capped-at-1000-keys).
 REPORT_CAP = 1000
 
 

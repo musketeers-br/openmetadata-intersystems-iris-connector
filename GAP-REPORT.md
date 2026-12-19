@@ -383,8 +383,8 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -359` for `RAND`, `RANDOM` and `NEWID`, and `SQLCODE -40` for `{fn RAND()}`. Extrinsic
   functions are disabled.
 - **Connector behavior:** randomized row-count sampling runs unrandomized (the first `n` rows). Percentage sampling
-  below 100% skips the table, unless the table's profile query supplies the rows. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016). Nothing is
-  emulated.
+  below 100% skips the table, unless the table's profile query supplies the rows. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016), and the profiler step records a skipped
+  table as a warning and not as a failure. Nothing is emulated.
 - **User workaround:** use a row-count sample.
 - **Upstream:** not raised yet.
 
@@ -405,8 +405,9 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -359` for each. Before spec 006, median, quartiles, interquartile range and
   non-parametric skew were silently missing from IRIS profiles, and the "median between" test aborted.
 - **Connector behavior:** one `@compiles(MedianFn, "iris")` override
-  (`patches/ingestion__src__metadata__profiler__orm__functions__median.py.patch`) computes a discrete percentile with
-  a window over the schema-qualified table or the sample (ADR-0010). The per-dimension median is not supported.
+  (`iris/compiles.py` in the connector) computes a discrete percentile with a window over the schema-qualified table
+  or the sample (ADR-0010); a column with one value reports it as its median and quartiles. The per-dimension median
+  is not supported.
 - **User workaround:** none needed. The median is the discrete percentile, not an interpolated one.
 - **Upstream:** not raised yet.
 

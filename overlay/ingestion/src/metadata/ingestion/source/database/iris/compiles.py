@@ -49,7 +49,9 @@ def compile_median(elements, compiler, **kwargs):
     IRIS median: the MySQL window form, adapted. IRIS has no percentile function (SQLCODE -359), ROUND needs two
     arguments, an unqualified table name resolves in SQLUser, and a bare column name inside the scalar subquery
     binds to the outer row. So the subquery reads the FROM element of the enclosing query (the schema-qualified
-    table, or the sample when the profile is sampled), aliases the inner value and leaves NULLs out.
+    table, or the sample when the profile is sampled), aliases the inner value and leaves NULLs out. The target row
+    is ROUND(percentile * count) counted from 1, and not below 1, so a single value is its own median and quartiles.
+    No upper clamp is needed: for a percentile of 1 or less the target never exceeds the count.
     """
     if len(elements.clauses.clauses) > 3:
         raise CompileError("The dimensional (GROUP BY) median is not supported on IRIS")
@@ -69,5 +71,6 @@ def compile_median(elements, compiler, **kwargs):
         f"(SELECT temp.median_value FROM (SELECT {col} AS median_value, "
         f"ROW_NUMBER() OVER (ORDER BY {col}) AS row_num, COUNT(*) OVER () AS total_count "
         f"FROM {from_clause} WHERE {col} IS NOT NULL) temp "
-        f"WHERE temp.row_num = ROUND({percentile} * temp.total_count, 0))"
+        f"WHERE temp.row_num = CASE WHEN ROUND({percentile} * temp.total_count, 0) < 1 THEN 1 "
+        f"ELSE ROUND({percentile} * temp.total_count, 0) END)"
     )

@@ -37,7 +37,10 @@ TABLE: list[tuple[str, list[str]]] = [
                          UI + r"src/constants/ServiceType\.constant\.ts", UI + r"src/utils/DataAssetServiceUtils\.tsx"]),
     ("UI generated files", [UI + r"(src/generated|src/jsons|public/jsons)/.+"]),
     ("Help panel", [UI + r"public/locales/en-US/Database/Iris\.md"]),
-    ("Profiler", [r"ingestion/src/metadata/profiler/orm/registry\.py"]),
+    ("Profiler", [r"ingestion/src/metadata/profiler/orm/registry\.py",
+                  r"ingestion/src/metadata/profiler/processor/processor\.py",
+                  r"ingestion/src/metadata/profiler/source/database/base/profiler_source\.py",
+                  r"ingestion/src/metadata/profiler/source/profiler_source_interface\.py"]),
 ]
 GENERATED = re.compile(UI + r"(src/generated|src/jsons|public/jsons)/")
 DRIVER = ("intersystems-irispython", "sqlalchemy-intersystems-iris")

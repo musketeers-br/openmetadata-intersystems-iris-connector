@@ -14,7 +14,7 @@ row generator (seed.clinic_rows), never typed in by hand.
 
 Metric semantics follow OpenMetadata 2.1.1: text columns get min, max, mean, sum and standard deviation of their
 value length; standard deviation is the population one (STDDEV_POP); median and quartiles are the discrete
-percentile of the IRIS override (the non-NULL value at position ROUND(p * n, 0), counting from 1); proportions
+percentile of the IRIS override (the non-NULL value at position ROUND(p * n, 0), counting from 1 and not below 1); proportions
 are over the non-NULL values, except null proportion, which is over the row count.
 """
 
@@ -49,10 +49,10 @@ COLUMN_COUNTS = {("Clinic", "Patient"): 4, ("Clinic", "Encounter"): 5}
 
 
 def percentile(values: list, p: float):
-    """The IRIS median override: the value at position ROUND(p * n, 0) of the sorted non-NULL values."""
+    """The IRIS median override: the value at position ROUND(p * n, 0), at least 1, of the sorted non-NULL values."""
     ordered = sorted(v for v in values if v is not None)
-    position = math.floor(p * len(ordered) + 0.5)
-    return ordered[position - 1] if position >= 1 else None
+    position = max(1, math.floor(p * len(ordered) + 0.5))
+    return ordered[position - 1] if ordered else None
 
 
 def _parse(kind: str, value):
