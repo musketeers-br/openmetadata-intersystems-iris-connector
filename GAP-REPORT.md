@@ -383,7 +383,7 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -359` for `RAND`, `RANDOM` and `NEWID`, and `SQLCODE -40` for `{fn RAND()}`. Extrinsic
   functions are disabled.
 - **Connector behavior:** randomized row-count sampling runs unrandomized (the first `n` rows). Percentage sampling
-  below 100% skips the table. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016). Nothing is
+  below 100% skips the table, unless the table's profile query supplies the rows. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016). Nothing is
   emulated.
 - **User workaround:** use a row-count sample.
 - **Upstream:** not raised yet.

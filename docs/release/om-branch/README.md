@@ -28,6 +28,14 @@ at `c4a1c86` (the base moved from `5769fe5`), exit 0, every check passed, branch
 `d5bf6484506d7423f6d869adf0f26810d680823e`. `NestedSecretConverterCoverageTest` on that output: 2 tests, 0 failures
 (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
 
+## Run 5, 2026-12-18
+
+[Run 5](report-5.md) carries the two fixes of the second review: this repository's `e24e5da` on OpenMetadata `main` at
+`c4a1c86` (the base did not move), exit 0, every check passed, branch commit `3ea1874`, tree
+`5e5cdeb2d6952cc7093b6a86c9305e6f5242251e`. Against run 4's branch (`f4d688c`) the diff is exactly five files: the
+sampler, the VECTOR cache, their two unit-test files and the amended record. `NestedSecretConverterCoverageTest` on that
+output: 2 tests, 0 failures (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
+
 ## Acceptance checklist
 
 | Item | Result |
