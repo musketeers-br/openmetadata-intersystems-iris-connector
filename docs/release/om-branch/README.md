@@ -36,6 +36,18 @@ at `c4a1c86` (the base moved from `5769fe5`), exit 0, every check passed, branch
 sampler, the VECTOR cache, their two unit-test files and the amended record. `NestedSecretConverterCoverageTest` on that
 output: 2 tests, 0 failures (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
 
+## Run 6, 2026-12-19
+
+[Run 6](report-6.md) carries the third review round: this repository's `32695bd` on OpenMetadata `main` at `db3a646` (the
+base moved from `c4a1c86`), exit 0, every check passed, branch commit `454a77f`, tree
+`0874f0ed454d3f525e75b9b6473e745f9bfa6308`. Against run 5's branch (`3ea1874`) the connector's own files differ in 15
+paths: the two new decision records and the amended warnings record, the connector's sources (lineage, listings, TLS
+finalizer, caps, the IRIS median now in `compiles.py`), their unit tests, and one integration test. `median.py` is no
+longer touched. Check 3 reports a NOTICE: 15 generated UI files are stale on the base itself, none from this connector,
+and the branch holds none of that drift (three of those files are not in the diff at all; in the others the diff holds
+only the connector's lines and the renumbering and merge they cause). `NestedSecretConverterCoverageTest` on that
+output: 2 tests, 0 failures (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
+
 ## Stale generated files on the base
 
 The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's
