@@ -105,14 +105,33 @@ if [ ! -d "$ABS/$UI/node_modules" ] && [ -d "$ROOT/.om/$UI/node_modules" ] \
 fi
 codegen() { OM_DIR="$ABS" OM_NODE_IMAGE="$NODE_IMAGE" "$ROOT/scripts/om-ui-codegen.sh" >"$LOGS/$1.log" 2>&1; }
 
-# Check 3, first half: our tools must reproduce the base's committed generated files, or what we commit would not
-# match what OpenMetadata's CI generates.
+# The tree of the base plus whatever the work tree holds in the generated directories, built in a scratch index.
+gen_tree() {
+  local index="$ABS/.om-branch/gen-index"
+  rm -f "$index"
+  GIT_INDEX_FILE="$index" git -C "$ABS" read-tree "$BASE" \
+    && GIT_INDEX_FILE="$index" git -C "$ABS" add -A -- "${GEN_DIRS[@]}" \
+    && GIT_INDEX_FILE="$index" git -C "$ABS" write-tree
+}
+
+# Check 3, first half: our tools regenerate the base's UI files. When the base's own committed files are stale (a
+# change merged upstream without regenerating them), that is upstream's drift, not ours: it is reported as a NOTICE
+# with every file, and the branch carries only the difference our schema makes (the branch's regeneration minus the
+# base's own regeneration), so the diff holds none of the drift.
 say "regenerating the UI files on the untouched base ($NODE_IMAGE) ..."
 GEN_BASE="PASS"
+BASE_REGEN=""
 if codegen codegen-base; then
   STALE="$(G status --porcelain -- "${GEN_DIRS[@]}")"
-  [ -z "$STALE" ] || GEN_BASE="FAIL: regenerating on the untouched base changes $(printf '%s\n' "$STALE" | awk 'END { print NR }') file(s); first ones:
-$(printf '%s\n' "$STALE" | head -10)"
+  if [ -n "$STALE" ]; then
+    BASE_REGEN="$(gen_tree)" || BASE_REGEN=""
+    if [ -n "$BASE_REGEN" ]; then
+      GEN_BASE="NOTICE: the base's own committed generated files are stale: regenerating on the untouched base changes $(printf '%s\n' "$STALE" | awk 'END { print NR }') file(s), none from this connector; they are left out of the branch (every file):
+$STALE"
+    else
+      GEN_BASE="FAIL: the base's stale generated files could not be recorded"
+    fi
+  fi
 else
   GEN_BASE="FAIL: the code generation failed on the base (log .om-branch/logs/codegen-base.log)"
 fi
@@ -202,6 +221,17 @@ say "regenerating ingestion/uv.lock with uv ${UV_PIN:-(unpinned)} ..."
 
 say "regenerating the UI files with the connector's schema ..."
 codegen codegen-branch || die 4 "check 3 (generated files) failed: the code generation failed with our edits; the work tree is left on $BUILD in $(rel "$ABS"); log .om-branch/logs/codegen-branch.log"
+if [ -n "$BASE_REGEN" ]; then
+  # Keep from the branch's regeneration only what it changes relative to the base's own regeneration.
+  BRANCH_REGEN="$(gen_tree)" || die 4 "check 3 (generated files) failed: the branch's generated files cannot be recorded"
+  MERGE_OUT="$(git -C "$ABS" merge-tree --write-tree --merge-base="$BASE_REGEN" "$BASE" "$BRANCH_REGEN" 2>"$LOGS/gen-merge.log")" \
+    || die 4 "check 3 (generated files) failed: the base's stale generated files overlap the connector's changes and cannot be separated; log .om-branch/logs/gen-merge.log"
+  MERGED="$(printf '%s\n' "$MERGE_OUT" | head -1)"
+  G checkout -q -f "$BASE" -- "${GEN_DIRS[@]}" && G clean -q -fd -- "${GEN_DIRS[@]}" \
+    && G checkout -q "$MERGED" -- "${GEN_DIRS[@]}" \
+    || die 4 "check 3 (generated files) failed: the merged generated files cannot be written"
+  while IFS= read -r gone; do [ -z "$gone" ] || G rm -q -f -- "$gone"; done < <(G diff --name-only --diff-filter=D "$BASE" "$MERGED" -- "${GEN_DIRS[@]}")
+fi
 
 # --- commit ------------------------------------------------------------------------------------------------------
 lines COMMIT_PATHS < "$EXPECTED"
@@ -330,10 +360,12 @@ fi
 gen_detail="- the untouched base regenerates to its committed UI files: ${GEN_BASE%%:*}"
 [ "$GEN_BASE" = PASS ] || gen_detail="$gen_detail
 $(printf '%s\n' "${GEN_BASE#*: }" | sed 's/^/  /')"
+[ "${GEN_BASE%%:*}" != NOTICE ] || gen_detail="$gen_detail
+  (a notice, not a failure: the drift belongs to the base)"
 gen_detail="$gen_detail
-- the branch's generated UI files are the regeneration of its schemas, committed: $([ -z "$gen_left" ] && echo PASS || echo FAIL)
+- the branch's generated UI files are the regeneration of its schemas (less the base's own drift), committed: $([ -z "$gen_left" ] && echo PASS || echo FAIL)
 - the Python models match the branch's schemas (\`scripts/check_generated_models.py --check\`) and include the IRIS connection: $models_line"
-record 3 "$([ "$GEN_BASE" = PASS ] && [ -z "$gen_left" ] && [ $models_rc = 0 ] && echo PASS || echo FAIL)" "$gen_detail"
+record 3 "$([ "${GEN_BASE%%:*}" != FAIL ] && [ -z "$gen_left" ] && [ $models_rc = 0 ] && echo PASS || echo FAIL)" "$gen_detail"
 
 ENV_TEXT="the environment synced from the branch's \`uv.lock\` (groups \`test\` and \`typing\`, extra \`iris\`, Python $PYV)"
 say "check 6: the connector's unit tests ..."

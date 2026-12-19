@@ -36,6 +36,13 @@ at `c4a1c86` (the base moved from `5769fe5`), exit 0, every check passed, branch
 sampler, the VECTOR cache, their two unit-test files and the amended record. `NestedSecretConverterCoverageTest` on that
 output: 2 tests, 0 failures (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
 
+## Stale generated files on the base
+
+The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's
+own generator changes 15 files, none of them from this connector. Check 3 reports that as a notice (count and every
+file), not as a failure, and the branch commit holds only what the connector's schemas change relative to the base's own
+regeneration, so the drift never enters the pull request.
+
 ## Acceptance checklist
 
 | Item | Result |

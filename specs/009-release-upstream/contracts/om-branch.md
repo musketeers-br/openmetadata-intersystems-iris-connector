@@ -78,7 +78,12 @@ the type column, card and filter of the services list, because they change how e
    the Python files the branch adds or changes. The report prints both counts (base and branch). Any other failure of
    the Python check fails check 2.
 3. Generated-file freshness: the generated Python models and the committed UI generated files match what the
-   branch's schemas produce.
+   branch's schemas produce. When the base's own committed UI files are stale (regenerating on the untouched base
+   changes them), that is the base's drift: the report lists it as a NOTICE with the file count and every file, it does
+   not fail the check, and the branch carries only what the connector's schemas change relative to the base's own
+   regeneration (`git merge-tree` of the base, the base's regeneration and the branch's regeneration). A failed
+   generation, a drift that overlaps the connector's change so it cannot be separated, or generated files of the branch
+   that differ from that regeneration still fail the check.
 4. The driver enters only through the `iris` plugin entry of `ingestion/setup.py`, and no core dependency changed. The report lists the extras that install it (`iris`, and `all`, `all-dev-env` and `slim`, which `setup.py` builds from every plugin not on its exclusion lists), next to those that install `hdbcli` and `teradatasql`.
 5. Licence headers on every added Python file.
 6. The connector's unit tests pass in the branch's own environment.

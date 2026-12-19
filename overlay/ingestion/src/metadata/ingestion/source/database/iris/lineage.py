@@ -58,7 +58,7 @@ class IrisLineageSource(LineageSource):
         if not vars(self).get("_query_lineage_reported"):
             self._query_lineage_reported = True
             self.status.warning(
-                self.config.serviceName,
+                str(self.config.serviceName),
                 f"{UNSUPPORTED}: query-log lineage is not supported for IRIS (the connector reads no query log); "
                 "view lineage was produced. Turn off processQueryLineage to silence this warning, or set queryLogFilePath",
             )
