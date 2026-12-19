@@ -1,8 +1,8 @@
 diff --git a/ingestion/src/metadata/profiler/processor/processor.py b/ingestion/src/metadata/profiler/processor/processor.py
-index 52d8e00b..c8a2dfbd 100644
+index 52d8e00b..d077d6a2 100644
 --- a/ingestion/src/metadata/profiler/processor/processor.py
 +++ b/ingestion/src/metadata/profiler/processor/processor.py
-@@ -79,7 +79,15 @@ class ProfilerProcessor(Processor):
+@@ -79,7 +79,16 @@ class ProfilerProcessor(Processor):
                  record.entity.fullyQualifiedName.root,
              )
  
@@ -12,9 +12,10 @@ index 52d8e00b..c8a2dfbd 100644
 +        except Exception as exc:
 +            # A table the sampler skips on purpose (a warning of its own) is not a failure, as in the sample-data step.
 +            if record.profiler_source.is_skippable_sampling_error(exc):
-+                fqn = record.entity.fullyQualifiedName.root
-+                self.status.warning(fqn, f"Skipping profiler for [{fqn}]: {exc}")
-+                return Either()
++                fqn = record.entity.fullyQualifiedName
++                name = fqn.root if fqn else record.entity.name.root
++                self.status.warning(name, f"Skipping profiler for [{name}]: {exc}")
++                return Either(left=None, right=None)
 +            raise
  
          try:
