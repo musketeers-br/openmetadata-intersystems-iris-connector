@@ -79,7 +79,8 @@ Set the profiler's `threadCount` to 5 or less. Without it, the profiler opens up
 runs out of licenses (`Unable to allocate a license`), which loses metrics.
 
 **Sampling.** A percentage below 100 skips the whole table, so a service-level percentage default profiles
-nothing on IRIS, unless the table's profile query supplies the rows. Use a row count instead. A randomized row count runs unrandomized (the first `n` rows, one
+nothing on IRIS, unless the table's profile query supplies the rows. A skipped table is a warning, not a failure, so it does not
+count against the run's success threshold. Use a row count instead. A randomized row count runs unrandomized (the first `n` rows, one
 warning per run) ([GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql)).
 
 | Metric or test | IRIS |
@@ -162,7 +163,7 @@ pipeline filter replaces this default completely.
 | A view's definition appears in IRIS's stored form | IRIS returns it so; lineage still parses it | [GAP-011](../../../GAP-REPORT.md#gap-011--view-definitions-are-returned-in-iriss-stored-form) |
 | Your pipeline's schema filter replaces the connection's default exclusions completely | the framework ignores the connection's default filter; the connector applies it only when the pipeline has none | [GAP-012](../../../GAP-REPORT.md#gap-012--the-connections-default-filter-patterns-are-not-applied-by-ingestion-workflows) |
 | Sampled profiles work, through a generated intermediate name | IRIS rejects delimited CTE names; the IRIS sampler avoids them | [GAP-013](../../../GAP-REPORT.md#gap-013--delimited-cte-names-are-rejected) |
-| Random sampling is not random; a percentage below 100 skips the table | IRIS SQL has no random function; one `IRIS-PROFILER-UNSUPPORTED` warning per run | [GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql) |
+| Random sampling is not random; a percentage below 100 skips the table | IRIS SQL has no random function; one `IRIS-PROFILER-UNSUPPORTED` warning per run, and no failure for the skipped table | [GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql) |
 | The profiler's median and quartiles are discrete percentiles | IRIS SQL has no percentile function | [GAP-015](../../../GAP-REPORT.md#gap-015--no-percentile-function-in-iris-sql) |
 | No histogram | IRIS rejects `.` in the bin labels the profiler builds | [GAP-016](../../../GAP-REPORT.md#gap-016--a-delimited-identifier-cannot-contain-) |
 | Stream columns (`TEXT`, `BLOB`) are not profiled | IRIS runs no aggregate or scalar function on streams | [GAP-017](../../../GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns) |

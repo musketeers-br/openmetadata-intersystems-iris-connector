@@ -147,8 +147,8 @@ def test_unreadable_table_is_skipped_with_one_access_warning(iris_cell, iris_ser
 def test_run_meets_the_success_threshold(iris_cell, iris_service_connection, run_status):
     """
     A profiler run over every fixture table the login sees completes and meets the default threshold (90%).
-    The step's records and failures are counted as ProfilerProcessor._run copies them, and a table the sampler skips
-    counts as one failure, as Step.run records it (T-probe).
+    The step's records and failures are counted as ProfilerProcessor._run copies them. A table the sampler skips is a
+    warning of its own and no failure there, so it adds nothing to the failure count.
     """
     from metadata.ingestion.source.database.iris.sampler import IrisSamplingSkippedError
 
@@ -166,7 +166,6 @@ def test_run_meets_the_success_threshold(iris_cell, iris_service_connection, run
             try:
                 interface = harness.profiler_interface(iris_service_connection, client, qualified)
             except IrisSamplingSkippedError:
-                failures += 1
                 skipped.append(qualified)
                 continue
             try:

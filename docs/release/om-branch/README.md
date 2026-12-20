@@ -48,6 +48,20 @@ and the branch holds none of that drift (three of those files are not in the dif
 only the connector's lines and the renumbering and merge they cause). `NestedSecretConverterCoverageTest` on that
 output: 2 tests, 0 failures (`mvn clean package -pl openmetadata-service -am -Dtest=NestedSecretConverterCoverageTest`).
 
+## Run 7, 2026-12-19
+
+[Run 7](report-7.md) carries the fourth review round: this repository's `f72df2d` on OpenMetadata `main` at `7f98c3d` (the
+base moved from `db3a646`), exit 0, every check passed, branch commit `71cb297`, tree
+`b698a4255e3eb332bc829e1cc25a9321552c11a3`. A first build of the round (`38bd326`) failed check 7 with two basedpyright
+errors in the profiler step patch; the fix is `f72df2d`. Against run 6's branch (`454a77f`) the connector's own paths
+differ in 12 files: the cap record and the amended warnings record, `iris/compiles.py` and `iris/metadata.py`, the unit
+tests (new `test_iris_profiler_skip.py`, the median tests) and the integration expectations, plus three profiler files
+of OpenMetadata (`processor/processor.py`, `source/database/base/profiler_source.py`,
+`source/profiler_source_interface.py`) that let the profiler step record a table the sampler skips as a warning and not
+as a failure. Check 3 reports the same 15 stale generated files of the base as a notice; the generated UI diff of the
+branch is the same 28 files, +1775 -79, as run 6's, so none of those files enters it. Check 6: 270 passed. The masking
+test was not rerun: no Java file differs from run 6.
+
 ## Stale generated files on the base
 
 The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's

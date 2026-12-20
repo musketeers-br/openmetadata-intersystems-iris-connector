@@ -14,7 +14,7 @@ percentile function, so median and quartiles use a window over the schema-qualif
 """
 
 import pytest
-from sqlalchemy import Column, Integer, MetaData, Numeric, Table, column, select
+from sqlalchemy import Column, Integer, MetaData, Numeric, Table, column, create_engine, insert, select
 from sqlalchemy.dialects import registry
 from sqlalchemy.exc import CompileError
 
@@ -65,3 +65,39 @@ def test_the_dimensional_form_is_refused_with_a_reason():
     statement = select(MedianFn(column("Weight"), "Patient", 0.5, "Id")).select_from(_table("Clinic", "Patient"))
     with pytest.raises(CompileError, match="IRIS"):
         statement.compile(dialect=DIALECT)
+
+
+def test_the_target_row_is_clamped_to_the_first_row():
+    sql = _sql(_table("Clinic", "Patient"), 0.25)
+    assert "CASE WHEN ROUND(0.25 * temp.total_count, 0) < 1 THEN 1 ELSE ROUND(0.25 * temp.total_count, 0) END" in sql
+
+
+# The value at position ROUND(p * n, 0) of n sorted rows, counting from 1 and not below 1 (ROUND rounds half away from
+# zero, in SQLite as on IRIS). The first quartile of one row is the row itself.
+EXPECTED = {
+    (1, 0.25): 10,
+    (1, 0.5): 10,
+    (1, 0.75): 10,
+    (2, 0.25): 10,
+    (2, 0.5): 10,
+    (2, 0.75): 20,
+    (3, 0.25): 10,
+    (3, 0.5): 20,
+    (3, 0.75): 20,
+    (4, 0.25): 10,
+    (4, 0.5): 20,
+    (4, 0.75): 30,
+}
+
+
+@pytest.mark.parametrize(("rows", "percentile"), sorted(EXPECTED))
+def test_the_expression_returns_the_expected_row_for_one_to_four_rows(rows, percentile):
+    """Executed on SQLite, which has the window functions and the two-argument ROUND the expression uses."""
+    patient = Table("Patient", MetaData(), Column("Weight", Numeric(5, 2)))
+    sql = _sql(patient, percentile)
+    engine = create_engine("sqlite://")
+    patient.create(engine)
+    with engine.begin() as connection:
+        connection.execute(insert(patient), [{"Weight": 10 * (n + 1)} for n in range(rows)])
+        value = connection.exec_driver_sql(sql).scalar()
+    assert value == EXPECTED[(rows, percentile)]
