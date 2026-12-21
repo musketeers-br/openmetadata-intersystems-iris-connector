@@ -16,7 +16,7 @@ contribute the connector to OpenMetadata itself (see [Upstream](#upstream)).
 - **VECTOR enrichment** (spec 004): element type and dimension, with an optional grant.
 - **Least privilege** (spec 005): a login with `SELECT` only works; what a missing grant takes away is reported as a warning.
 - **Profiler and data quality** (spec 006): row and column metrics, quantiles, sampling, and the tests that IRIS SQL can run.
-- **dbt lineage** (spec 007): through OpenMetadata's own dbt ingestion and the `dbt-iris` adapter.
+- **dbt lineage** (specs 007 and 014): through OpenMetadata's own dbt ingestion and the `dbt-iris` adapter (tested with 2.1.0).
 - **UI, docs, TLS and demo** (spec 008): the help panel, the connection form's TLS fields, the docs and a local demo.
 
 ## Install
@@ -66,9 +66,10 @@ behaviour and the way around it. The ones you may meet:
   ([GAP-002](GAP-REPORT.md#gap-002--vector-element-type-and-dimension-need-select-on-dictionarycompiledproperty)).
 - The Connection Options field has no effect ([GAP-023](GAP-REPORT.md#gap-023--the-official-dialect-ignores-the-url-query-so-connectionoptions-has-no-effect)).
 - TLS settings are per process ([GAP-024](GAP-REPORT.md#gap-024--the-driver-takes-tls-only-from-a-settings-file-named-by-a-process-wide-variable-and-does-not-check-the-host-name-by-default)).
-- dbt: a `view` model is a table in OpenMetadata
-  ([GAP-021](GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables)), and dbt-iris lists no driver version
-  ([GAP-022](GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it)).
+- dbt: tested with dbt-iris 2.1.0 (dbt-core 1.10 or later, Python 3.10 or later). With dbt-iris 1.9.x a `view` model is a
+  table in OpenMetadata ([GAP-021](GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables)) and the adapter
+  vendors its own driver copy ([GAP-022](GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it)); both are
+  resolved in 2.x on the tracks tested.
 
 The full table is in the [connector docs](docs/connector/iris/index.md).
 

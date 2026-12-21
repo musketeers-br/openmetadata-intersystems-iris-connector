@@ -124,8 +124,8 @@ def test_import_does_not_connect(monkeypatch):
     spec = importlib.util.spec_from_file_location("iris_fixture_seed_import_check", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert module.CATALOG_VERSION == 7
-    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5, 6, 7}
+    assert module.CATALOG_VERSION == 8
+    assert set(module.VERSION_HISTORY) == {1, 2, 3, 4, 5, 6, 7, 8}
     assert set(module.LOGINS) == {"admin", "reader", "reader_dict"}
 
 
@@ -481,8 +481,10 @@ ANALYTICS = (("Analytics", "patient_balance"), ("Analytics", "stg_active_patient
 def test_the_analytics_expectations(seed_module):
     expected = seed_module.EXPECTED
     assert "Analytics" in seed_module.READER_SCHEMAS
+    # Catalog v8: dbt-iris 2.x builds the view model as a view, so the loader does too.
+    assert expected["objects"][ANALYTICS[0]] == "BASE TABLE"
+    assert expected["objects"][ANALYTICS[1]] == "VIEW"
     for key in ANALYTICS:
-        assert expected["objects"][key] == "BASE TABLE"
         assert f"{key[0]}.{key[1]}" in expected["reader_tables"]
         assert key not in expected["constraints"]
     assert expected["columns"][ANALYTICS[0]] == [("PatientId", "integer"), ("FullName", "varchar"), ("Balance", "double")]
@@ -492,6 +494,17 @@ def test_the_analytics_expectations(seed_module):
     active = {e[1] for e in encounters if e[4] == 1}
     assert expected["rows"][ANALYTICS[1]] == len(active) == 28
     assert ANALYTICS[0][1] in " ".join(seed_module.CLEANUP_TABLES[:2]) and ANALYTICS[1][1] in " ".join(seed_module.CLEANUP_TABLES[:2])
+    # The view is dropped as a view; it stays in the table list too, so a v7 instance (where it is a table) is cleaned.
+    assert any(ANALYTICS[1][1] in view for view in seed_module.CLEANUP_VIEWS)
+
+
+def test_catalog_v8_creates_the_staging_relation_as_a_view(seed_module):
+    statements = {name: sql for sql in seed_module.DERIVED for name in ("patient_balance", "stg_active_patient") if name in sql}
+    assert statements["patient_balance"].startswith("CREATE TABLE ")
+    assert statements["stg_active_patient"].startswith('CREATE VIEW "Analytics"."stg_active_patient" AS SELECT DISTINCT')
+    assert "view" in seed_module.VERSION_HISTORY[8] and "stg_active_patient" in seed_module.VERSION_HISTORY[8]
+    # Earlier entries are history: v6 still says both relations were tables.
+    assert "both tables" in seed_module.VERSION_HISTORY[6]
 
 
 def test_the_analytics_tables_exist_and_both_readers_read_them(seed_module, loaded, admin_conn, connect):

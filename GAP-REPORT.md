@@ -552,9 +552,9 @@ handles itself with nothing to report. An issue is opened only after both develo
 ### GAP-021 — dbt-iris materializes `view` models as tables
 
 - **Component:** dbt-iris
-- **IRIS tracks:** latest-em reproduced; latest-cd reproduced; latest-preview reproduced
-- **Found in spec:** 007-dbt-lineage
-- **Reproduction:** on a fixture instance loaded at catalog v6 (`make iris-up iris-seed`)
+- **IRIS tracks:** latest-em not reproduced; latest-cd not tested; latest-preview not tested
+- **Found in spec:** 007-dbt-lineage; revalidated in 014-dbt-iris-revalidation
+- **Reproduction:** on dbt-iris 1.9.2 (history), on a fixture instance loaded at catalog v6 (`make iris-up iris-seed`)
 
   ```bash
   make dbt-artifacts   # dbt build: stg_active_patient is declared materialized='view'
@@ -570,19 +570,23 @@ handles itself with nothing to report. An issue is opened only after both develo
   ```
 
 - **Expected:** a dbt model with `materialized='view'` is created as a view.
-- **Actual:** dbt reports "created sql view model", but IRIS holds a `BASE TABLE` and `INFORMATION_SCHEMA.VIEWS`
+- **Actual:** resolved in dbt-iris 2.x. On dbt-iris 2.1.0 (`dbt build` over the catalog v7 state, then the query above)
+  `stg_active_patient` is a `VIEW` with one row in `INFORMATION_SCHEMA.VIEWS`, and an existing table of that name is replaced
+  without a manual drop. Verified on `latest-em` and on a second 2026.1 image (the same build number, 234U); `latest-cd` and
+  `latest-preview` were not tested (no image), so the entry stays open for them. On dbt-iris 1.9.2 it reproduced on all three
+  tracks: dbt reports "created sql view model", but IRIS holds a `BASE TABLE` and `INFORMATION_SCHEMA.VIEWS`
   has no row for it. Its catalog entry says `table`.
-- **Connector behavior:** none. The relation is ingested as the table it is (`tableType = Regular`), and dbt
-  ingestion attaches its lineage and descriptions to that table.
-- **User workaround:** none needed; do not rely on dbt `view` models being views in IRIS.
+- **Connector behavior:** none. The relation is ingested as what IRIS holds it as: a view (`tableType = View`) on dbt-iris 2.x,
+  a table (`tableType = Regular`) on 1.9.x. dbt ingestion attaches its lineage and descriptions to it either way.
+- **User workaround:** on dbt-iris 1.9.x do not rely on dbt `view` models being views in IRIS; none is needed on 2.x.
 - **Upstream:** not raised yet.
 
 ### GAP-022 — dbt-iris vendors an unversioned copy of the driver instead of depending on it
 
 - **Component:** dbt-iris
-- **IRIS tracks:** latest-em reproduced; latest-cd reproduced; latest-preview reproduced
-- **Found in spec:** 007-dbt-lineage
-- **Reproduction:** in a fresh environment, with the repository's fixture instance loaded
+- **IRIS tracks:** latest-em not reproduced; latest-cd not tested; latest-preview not tested
+- **Found in spec:** 007-dbt-lineage; revalidated in 014-dbt-iris-revalidation
+- **Reproduction:** on dbt-iris 1.9.2 (history), in a fresh environment, with the repository's fixture instance loaded
 
   ```bash
   uv venv --python 3.11 /tmp/dbt-only && uv pip install --python /tmp/dbt-only/bin/python dbt-iris==1.9.2
@@ -595,16 +599,21 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Expected:** dbt-iris declares `intersystems-irispython` as a dependency, so the driver is installed once, with a
   version, and `import iris` works. The official wheel has only `iris` and `irisnative`; it has no `intersystems_iris`
   package, so installing it next to dbt-iris does not replace the vendored copy.
-- **Actual:** the wheel copies `intersystems_iris/`, `irisnative/` and a four-file `iris/` stub into site-packages and
+- **Actual:** resolved in dbt-iris 2.x. On 2.1.0, in a fresh environment (`uv pip install dbt-iris==2.1.0`), `uv pip list | grep -i -E
+  'intersystems|sqlalchemy'` shows `intersystems-irispython 5.4.3` only, `import intersystems_iris` raises `ModuleNotFoundError`,
+  `import iris` works, and `dbt debug` ends with `Connection test: OK`. The driver does not depend on the server, and the same
+  environment served `latest-em` and a second 2026.1 image; `latest-cd` and `latest-preview` were not tested. On dbt-iris 1.9.2 it
+  reproduced on all three tracks: the wheel copies `intersystems_iris/`, `irisnative/` and a four-file `iris/` stub into site-packages and
   declares no driver dependency. No package or version is listed. `intersystems_iris` has no counterpart
   in the official wheel; the `iris` stub raises without `IRISINSTALLDIR`. dbt only imports `intersystems_iris.dbapi`, so
   it works. The vendored `iris/__init__.py` and `irisnative/_IRISNative.py` differ from the official wheel's and
   `irisnative/__init__.py` is identical, so installing the official wheel next to it makes the two packages overwrite each
   other's files, and the last one installed wins (the dbt-iris stub, in a venv built from `requirements.txt` with the
   driver pinned).
-- **Connector behavior:** none. The sample project does not install the official driver in its own environment
-  (spec 007, research R6): the pin would not replace the vendored copy and would only mix two sets of files.
-- **User workaround:** none needed for dbt. Do not install dbt-iris in the connector's environment (ADR-0002, ADR-0011).
+- **Connector behavior:** none. On 2.x the sample project's environment gets the official driver through dbt-iris itself. On
+  1.9.x it did not install it (spec 007, research R6): the pin would not replace the vendored copy and would only mix two sets of files.
+- **User workaround:** none needed on 2.x. On 1.9.x, do not install the official driver beside dbt-iris. In both cases do not
+  install dbt-iris in the connector's environment (ADR-0002, ADR-0011).
 - **Upstream:** not raised yet.
 
 ### GAP-023 — The official dialect ignores the URL query, so `connectionOptions` has no effect

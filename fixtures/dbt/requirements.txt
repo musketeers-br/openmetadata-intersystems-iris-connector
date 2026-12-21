@@ -1,3 +1,3 @@
-dbt-core==1.12.7
-dbt-adapters==1.24.6
-dbt-iris==1.9.2
+dbt-core==1.12.8
+dbt-adapters==1.25.0
+dbt-iris==2.1.0

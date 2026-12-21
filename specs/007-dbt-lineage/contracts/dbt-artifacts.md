@@ -7,7 +7,7 @@
 | Needs | a fixture IRIS loaded at catalog v7 (`make iris-up iris-seed`), `uv`, network for the first venv install |
 | Inputs (env) | `IRIS_HOST` (default `127.0.0.1`), `IRIS_PORT` (default `$(PORT)`, 11972), `IRIS_USER` (default `_SYSTEM`), `IRIS_PASSWORD` (default `SYS`) |
 | Environment | `fixtures/dbt/.venv`, Python 3.11, from `fixtures/dbt/requirements.txt` only; never `.om/env` |
-| Guard | first runs the fixture loader on the same instance; stops (non-zero, nothing written) unless it prints `FIXTURES OK v7` (the current catalog; v7 added only AI objects, outside the dbt project, so the artifacts did not change) |
+| Guard | first runs the fixture loader on the same instance; stops (non-zero, nothing written) unless it prints `FIXTURES OK v7` (the current catalog; v7 added only AI objects, outside the dbt project, so the artifacts did not change). Spec 014: the guard is `FIXTURES OK v8` and the venv is rebuilt when its dbt-iris differs from `requirements.txt` |
 | Steps | guard → `dbt build` → keep its `run_results.json` → `dbt docs generate` → write the three artifacts |
 | Output | `.om/ingestion/tests/integration/iris/data/dbt/{manifest,catalog,run_results}.json`; then `make om-export` |
 | Exit codes | 0 written; non-zero: dbt failed (models or tests), or the IRIS instance is unreachable |
@@ -43,3 +43,18 @@ Any other change is a real change and is reviewed as one.
 
 Service used by part B: `iris_test_dbt`, hard-deleted before and after each test by `test_dbt.py`'s own
 fixture. Part B reuses only spec 002's `_run`.
+
+## Changes with dbt-iris 2.x (spec 014)
+
+Measured by building the sample project with dbt-iris 2.1.0 (`dbt-core` 1.12.8, `dbt-adapters` 1.25.0) over catalog v7, and
+comparing the artifacts with the 1.9.2 ones committed by spec 007:
+
+| Artifact | Change |
+|---|---|
+| all three | `metadata.dbt_version` is `1.12.8` (was `1.12.7`); `metadata.user_id` stays null |
+| `manifest.json` | the schema version (`manifest/v12`), the top-level keys, the model node keys and the model `config` keys are the same sets; `stg_active_patient` keeps `config.materialized = view`. Also changed, none of it read by OpenMetadata's model matching: the order of the entries in each model's `depends_on.nodes` and `sources` (same members), 30 macro entries added and 5 dropped (dbt-iris 2.x macros), and every `created_at` and the invocation timestamps |
+| `catalog.json` | `stg_active_patient` `metadata.type` is `view` (was `table`); the columns and `database = USER`, exact-case schema are unchanged. Schema version `catalog/v1` is the same |
+| `run_results.json` | the view's result is `SUCCESS 0` with `rows_affected` 0 (was `SUCCESS 28`: a view holds no rows when it is created); the schema version (`run-results/v6`) and the other results are unchanged; `dbt build` reports "created sql view model" for `stg_active_patient` |
+
+The allowed regeneration diff above still applies. The loader creates `Analytics.stg_active_patient` as a view from catalog v8,
+so each model's relation type in the catalog artifact equals IRIS's `TABLE_TYPE` for it (a part A check).

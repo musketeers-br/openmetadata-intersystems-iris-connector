@@ -1,5 +1,7 @@
 # Research: dbt lineage
 
+> Superseded for the current pins, the relation types and the status of GAP-021 and GAP-022 by spec 014 (`specs/014-dbt-iris-revalidation/`, dbt-iris 2.1.0). This document is history and is not rewritten.
+
 Decisions for [spec.md](spec.md). SPIKE-05 ran on 2026-11-28 on `latest-em` 2026.1 (Build 234U) with the
 fixtures at catalog v5, OpenMetadata 2.1.1 (server built from the overlay) and the connector of specs
 000–006. **Every result below is from `latest-em` only**; `latest-cd` and `latest-preview` are covered by

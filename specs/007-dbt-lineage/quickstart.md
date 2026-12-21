@@ -1,5 +1,7 @@
 # Quickstart: dbt lineage
 
+> Superseded for the current pins, the relation types and the status of GAP-021 and GAP-022 by spec 014 (`specs/014-dbt-iris-revalidation/`, dbt-iris 2.1.0). This document is history and is not rewritten.
+
 Validation guide. Commands run from the repository root unless noted. Results so far come from
 `latest-em` only (SPIKE-05).
 
