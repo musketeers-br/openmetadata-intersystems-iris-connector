@@ -1,5 +1,7 @@
 # Data model: dbt lineage
 
+> Superseded for the current pins, the relation types and the status of GAP-021 and GAP-022 by spec 014 (`specs/014-dbt-iris-revalidation/`, dbt-iris 2.1.0). This document is history and is not rewritten.
+
 ## Fixture catalog v6 (additive)
 
 Confirmed by the fixture owner (Henrique Dias), 2026-11-28, with these conditions:

@@ -62,6 +62,15 @@ as a failure. Check 3 reports the same 15 stale generated files of the base as a
 branch is the same 28 files, +1775 -79, as run 6's, so none of those files enters it. Check 6: 270 passed. The masking
 test was not rerun: no Java file differs from run 6.
 
+## Run 8, 2026-12-21
+
+[Run 8](report-8.md) carries the dbt revalidation: this repository's `1f87fc8` on OpenMetadata `main` at `0128e1e`
+(the base moved from `7f98c3d`), exit 0, every check passed, branch commit
+`8175544b5b2899e0494b9a6e4b3f3973b91b30cc`, tree `da89ecabbe5f83336ee37cab42fcce748547cd52`. Against run 7's branch
+(`71cb297`) the connector's own paths differ in five files, all integration test data: the three dbt artifacts, the
+fixture loader (catalog v8) and `test_dbt.py`. Check 3 reports one stale generated file of the base
+(`restConnection.json`, none from this connector) as a notice, and it stays out of the branch. Check 6: 270 passed.
+
 ## Stale generated files on the base
 
 The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's

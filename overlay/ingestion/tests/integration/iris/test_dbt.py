@@ -91,6 +91,19 @@ def test_catalog_columns_match_iris(artifacts, iris_engine):
         assert expected == _iris_columns(iris_engine, MODELS[name], name)
 
 
+def test_catalog_relation_types_match_iris(artifacts, iris_engine):
+    """Each model's relation type in the catalog artifact is what IRIS reports for it (a view model is a view)."""
+    manifest, catalog, _ = artifacts
+    kinds = {"table": "BASE TABLE", "view": "VIEW"}
+    with iris_engine.connect() as conn:
+        for name, node in _models(manifest).items():
+            found = conn.execute(
+                text("SELECT TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = :s AND TABLE_NAME = :t"),
+                {"s": MODELS[name], "t": name},
+            ).scalar()
+            assert kinds[catalog.nodes[node.unique_id].metadata.type.lower()] == found, name
+
+
 def test_model_dependencies_are_the_four_edges(artifacts):
     manifest, _, _ = artifacts
     edges = {(n.alias, up) for n in _models(manifest).values() for up in n.depends_on.nodes}
@@ -257,7 +270,8 @@ class TestDbtIngestion:
         assert {c.name.root: c.description.root for c in balance.columns if c.description}["Balance"]
         assert str(balance.dataModel.modelType.value) == "DBT"
         assert _table(om_dbt, "Clinic.Patient").description == patient_before
-        assert staged.tableType.value == "Regular"  # a dbt view model is a table in OpenMetadata
+        assert staged.tableType.value == "View"  # dbt-iris 2.x builds the view model as a view
+        assert balance.tableType.value == "Regular"
         cases = _test_cases(om_dbt, balance) + _test_cases(om_dbt, staged)
         assert len(cases) == 3 and all(c.testCaseResult.testCaseStatus.value == "Success" for c in cases)
         _run(_dbt_config())

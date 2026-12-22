@@ -33,7 +33,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-CATALOG_VERSION = 7
+CATALOG_VERSION = 8
 VERSION_HISTORY = {
     1: "Clinic, Billing, AI, Scratch (sentinel Scratch.Keep); omd_reader, omd_reader_dict",
     2: "Types.AllTypes, one column per DATA_TYPE the IRIS SQL catalog reports",
@@ -47,6 +47,8 @@ VERSION_HISTORY = {
     7: "AI.InheritedVector (class-defined, its VECTOR Vec inherited from the abstract AI.VectorBase) and "
     "AI.UnsizedVector (VECTOR(FLOAT) and VECTOR without a length); omd_reader_dict also holds SELECT on "
     "%Dictionary.CompiledProperty",
+    8: "Analytics.stg_active_patient created as a view (dbt-iris 2.x builds a dbt view model as a view); "
+    "Analytics.patient_balance stays a table",
 }
 
 
@@ -214,12 +216,12 @@ ROWS: list[tuple[str, tuple]] = [
 ]
 
 # The relations the dbt sample project builds. Same statements as fixtures/dbt/models, created here
-# so every cell has them. Quoted lower-case names, as dbt-iris creates them (the FQNs must match). The CTAS
-# statements run after the Clinic and Billing rows.
+# so every cell has them. Quoted lower-case names, as dbt-iris creates them (the FQNs must match). The statements run
+# after the Clinic and Billing rows: a table for patient_balance and, as dbt-iris 2.x builds it, a view for stg_active_patient.
 DERIVED: list[str] = [
     'CREATE TABLE "Analytics"."patient_balance" AS SELECT p.PatientId, p.FullName, b.Balance '
     "FROM Clinic.Patient p LEFT JOIN Billing.Patient b ON b.Code = 'B-' || CAST(p.PatientId AS VARCHAR(10))",
-    'CREATE TABLE "Analytics"."stg_active_patient" AS SELECT DISTINCT p.PatientId, p.FullName '
+    'CREATE VIEW "Analytics"."stg_active_patient" AS SELECT DISTINCT p.PatientId, p.FullName '
     "FROM Clinic.Patient p JOIN Clinic.Encounter e ON e.PatientId = p.PatientId WHERE e.Active = 1",
 ]
 
@@ -250,7 +252,9 @@ RESTRICTED_GRANTS: list[str] = [
 GRANTS += RESTRICTED_GRANTS
 
 # Dropped in this order (view first, then FK-safe); Scratch tables are found at run time.
-CLEANUP_VIEWS = ("Clinic.ActivePatient",)
+# A catalog v7 instance holds Analytics.stg_active_patient as a table, so it also stays in CLEANUP_TABLES; the DROP of the
+# other kind answers "not found" (SQLCODE -30), which the cleanup ignores.
+CLEANUP_VIEWS = ("Clinic.ActivePatient", '"Analytics"."stg_active_patient"')
 CLEANUP_TABLES = (
     '"Analytics"."patient_balance"',
     '"Analytics"."stg_active_patient"',
@@ -291,7 +295,7 @@ EXPECTED: dict = {
         ("Scratch", "Keep"): "BASE TABLE",
         ("Types", "AllTypes"): "BASE TABLE",
         ("Analytics", "patient_balance"): "BASE TABLE",
-        ("Analytics", "stg_active_patient"): "BASE TABLE",
+        ("Analytics", "stg_active_patient"): "VIEW",
         ("Restricted", "Secret"): "BASE TABLE",
         ("Restricted", "ColumnGrant"): "BASE TABLE",
         ("Restricted", "Hidden"): "BASE TABLE",

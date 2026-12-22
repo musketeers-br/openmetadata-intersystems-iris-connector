@@ -26,3 +26,12 @@ Spec 007:
 - the sample project's models match existing assets as `<service>.USER.<Schema>.<Table>`;
 - lineage edges exist;
 - dbt descriptions appear on the assets.
+
+## Amendment (2026-12-20, spec 014)
+
+The decision stands: native dbt ingestion, no dbt code in the connector, an isolated environment. The tested version is now
+**dbt-iris 2.1.0** (dbt-core 1.10 or later, Python 3.10 or later); 1.9.x is no longer tested, and the Context line that dbt-iris
+"may pull the community dialect" is kept as history: 2.1.0 pulls only the official driver. The two Consequences about 1.9.2 are
+resolved in dbt-iris 2.x for the tracks run: GAP-021 (a `view` model is now a view, so catalog v8 creates `stg_active_patient` as
+a view) and GAP-022 (the driver is a declared dependency, not a vendored copy). The environment stays separate, for dbt-core's own
+pins rather than for a file collision.

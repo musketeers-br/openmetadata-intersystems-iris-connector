@@ -108,10 +108,16 @@ dbt runs in its own environment; OpenMetadata reads its three artifacts (`manife
 
 - In the dbt-iris profile, set `namespace:` to the Namespace the IRIS service connects to. It becomes the dbt
   `database`, and that is what makes the models match the tables.
-- Run dbt in its own environment, and pin `dbt-core`. dbt-iris carries its own copy of the driver, so install
-  nothing else for it, and not the official driver next to it ([GAP-022](../../../GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it)).
-- A `view` model is a regular table in IRIS with dbt-iris 1.9.2, and OpenMetadata shows it so
-  ([GAP-021](../../../GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables)).
+- **Tested with dbt-iris 2.1.0**, which needs dbt-core 1.10 or later and Python 3.10 or later. Run dbt in its own
+  environment and pin `dbt-core` and `dbt-adapters`. dbt-iris 2.x declares the official `intersystems-irispython` as its own
+  dependency, so install nothing else for the driver ([GAP-022](../../../GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it),
+  resolved in dbt-iris 2.x).
+- A `view` model is created as a real view in IRIS, and OpenMetadata shows it as a view
+  ([GAP-021](../../../GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables), resolved in dbt-iris 2.x). A
+  `materialized_view` model builds a table by default.
+- dbt-iris 1.9.x was not tested again. The connector reads only the three artifacts, so an older adapter that writes
+  `database = <Namespace>` is expected to work, but on it a `view` model is a table and the adapter vendors its own copy
+  of the driver, so do not install the official driver beside it.
 - The ingestion login needs `SELECT` on the schemas the models write to. Without it those tables are not
   ingested, and the dbt run warns once or more per model.
 - Keep the `run_results.json` of `dbt build`: `dbt docs generate` overwrites it.
@@ -169,8 +175,8 @@ pipeline filter replaces this default completely.
 | Stream columns (`TEXT`, `BLOB`) are not profiled | IRIS runs no aggregate or scalar function on streams | [GAP-017](../../../GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns) |
 | The tests "in set", "not in set" and "unique" abort on stream columns | `IN`, `LIKE` and `GROUP BY` ignore stream content | [GAP-018](../../../GAP-REPORT.md#gap-018--in-like-and-group-by-ignore-the-content-of-stream-values) |
 | The regex tests abort | IRIS SQL has no regular-expression predicate | [GAP-019](../../../GAP-REPORT.md#gap-019--no-regular-expression-predicate-in-iris-sql) |
-| A dbt `view` model is a regular table in OpenMetadata | dbt-iris creates a table for it | [GAP-021](../../../GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables) |
-| dbt-iris lists no driver package or version | it ships its own copy; do not install the official driver beside it | [GAP-022](../../../GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it) |
+| With dbt-iris 1.9.x a dbt `view` model is a regular table in OpenMetadata (fixed in 2.x, verified on two of the three tracks) | dbt-iris 1.9.x creates a table for it | [GAP-021](../../../GAP-REPORT.md#gap-021--dbt-iris-materializes-view-models-as-tables) |
+| With dbt-iris 1.9.x no driver package or version is listed (fixed in 2.x, verified with 2.1.0) | 1.9.x ships its own copy; do not install the official driver beside it | [GAP-022](../../../GAP-REPORT.md#gap-022--dbt-iris-vendors-an-unversioned-copy-of-the-driver-instead-of-depending-on-it) |
 | The Connection Options field has no effect | the official dialect ignores the URL query; use Connection Arguments | [GAP-023](../../../GAP-REPORT.md#gap-023--the-official-dialect-ignores-the-url-query-so-connectionoptions-has-no-effect) |
 | TLS settings are per process, and `ISC_SSLconfigurations` is shared | the driver takes TLS from a settings file named by that variable; see Troubleshooting | [GAP-024](../../../GAP-REPORT.md#gap-024--the-driver-takes-tls-only-from-a-settings-file-named-by-a-process-wide-variable-and-does-not-check-the-host-name-by-default) |
 | In the service form's help panel, the Connection group's header talks of a warehouse | OpenMetadata shows the same header for every connector; the connector's help for the field follows below it | [GAP-025](../../../GAP-REPORT.md#gap-025--the-service-forms-help-panel-shows-warehouse-text-in-the-header-of-the-connection-group-for-every-connector) |
