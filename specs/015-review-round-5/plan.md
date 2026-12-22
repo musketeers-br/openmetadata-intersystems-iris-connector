@@ -6,7 +6,7 @@
 
 | Finding | Change | Where | Shared file? |
 |---|---|---|---|
-| 1 Defaults unrecorded, `^Ens` over-match | Records v2; decision A or B below | `overlay/docs/decisions`, `irisConnection.json` (B), docs | no |
+| 1 Defaults unrecorded, `^Ens` over-match | Records v2; decision A or B below | `overlay/docs/decisions`, `irisConnection.json`, docs | no |
 | 2 View-only Namespace | `_check_tables` accepts a visible table or view | `iris/connection.py` | no |
 | 3 Data-quality skip | A hook plus a guarded call, the profiler design of spec 013 | two data-quality files | **yes, 2 patches** |
 | 4 `model_str` | one function | `iris/sampler.py` | no |
@@ -49,7 +49,7 @@ user's decision.
 integration tests on the fixtures, `make om-check`, `make om-branch`, `make docs-check`, `make docs-types`.
 **Constraints**: tests first and failing first; no IRIS gap workaround; English; no private material; patches of shared files
 minimal.
-**Scale/Scope**: about 20 new test cases, 2 shared-file patches, 5 record edits, 1 new record, 1 new module.
+**Scale/Scope**: about 20 new test cases, 2 shared-file patches, 4 record edits and an ADR-0009 amendment, 1 new record, 1 new module.
 
 ## Constitution Check (v1.2.2)
 

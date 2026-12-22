@@ -92,7 +92,7 @@ Decisions for [spec.md](spec.md). Evidence is from the overlay at `main` `f3a9e9
 
 | Record | Edit |
 |---|---|
-| `…default-schema-filter-yields-to-the-pipelines-schema-filter` | v2: case-insensitive prefix matching, why `^Ens`, option A or B outcome |
+| `…default-schema-filter-yields-to-the-pipelines-schema-filter` | v2: case-insensitive prefix matching, why `^Ens` over-matched, the anchored default (option B) and its residual false positive |
 | `…one-iris-service-is-one-namespace…` | v2: `namespace` is required; the form prefills `USER` |
 | `…iris-access-gaps-and-unsupported-features-are-warnings-never-failures` | v5: the data-quality step records a skip as a warning |
 | `…warning-dedup-sets-are-capped-at-1000-keys` | v2: the sampler set and `UnknownTypes` |
