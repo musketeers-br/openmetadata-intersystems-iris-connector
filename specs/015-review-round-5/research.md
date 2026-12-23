@@ -120,3 +120,6 @@ new tests.
   is recorded too, as in the profiler step.
 - **The contents table.** `make om-branch` accepts only the paths of its contents table (`scripts/om_branch.py` and the
   spec 009 contract), so the two data-quality files were added to both. The tasks did not name them.
+- **Full run (T020).** `latest-em`: 99 passed as `admin`, 100 as `reader`, 99 as `reader_dict`, and the 108 tests of
+  `fixtures/iris` against the live instance. `latest-cd`: 88 as `admin` and 89 as `reader`, run before the last typing
+  change to the data-quality patch and not repeated after it. The other images were not run.

@@ -39,9 +39,9 @@
 
 ## Phase 6: Delivery
 
-- [ ] T019 IMPL `make om-export`, `make om-check`, `make om-branch` (run 9); write `docs/release/om-branch/report-9.md` with the two new shared-file patches listed and basedpyright and patch-hygiene results. Accept: `om-check` passes; the report names `test_case_runner.py` and `base_test_suite_source.py` and no other new shared file
-- [ ] T020 IMPL Full run: the overlay unit tests, `pytest fixtures/iris`, `make test-cell` on at least `latest-em` for `admin`, `reader` and `reader_dict` (the full matrix if time allows), `make docs-check`, `make docs-types`; scan the new and changed files for local paths, tokens, person or sponsor names. Accept: all pass; the scan is empty
-- [ ] T021 IMPL Draft the reply texts for the bots in chat only (no file in the project). Accept: each of the five findings has one short reply that states what changed, or why a partial verdict applies
+- [X] T019 IMPL `make om-export`, `make om-check`, `make om-branch` (run 9); write `docs/release/om-branch/report-9.md` with the two new shared-file patches listed and basedpyright and patch-hygiene results. Accept: `om-check` passes; the report names `test_case_runner.py` and `base_test_suite_source.py` and no other new shared file
+- [X] T020 IMPL Full run: the overlay unit tests, `pytest fixtures/iris`, `make test-cell` on at least `latest-em` for `admin`, `reader` and `reader_dict` (the full matrix if time allows), `make docs-check`, `make docs-types`; scan the new and changed files for local paths, tokens, person or sponsor names. Accept: all pass; the scan is empty
+- [X] T021 IMPL Draft the reply texts for the bots in chat only (no file in the project). Accept: each of the five findings has one short reply that states what changed, or why a partial verdict applies
 - [ ] T022 USER Review, then commit (explicit yes only). Accept: the user's yes
 - [ ] T023 USER One push with `--force-with-lease=feature/iris-connector:<sha>` and the replies to the bots. Accept: the user's yes and the push result
 
