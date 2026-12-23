@@ -136,7 +136,7 @@ jobs:
         working-directory: .om/ingestion
         run: |
           s=$(date +%s); rc=0
-          ../env/bin/python -m pytest tests/unit/topology/database/test_iris.py -rs 2>&1 \
+          ../env/bin/python -m pytest tests/unit/topology/database/test_iris*.py -rs 2>&1 \
             | tee -a "$GITHUB_WORKSPACE/pytest.log" || rc=$?
           echo "T_UNIT=$(( $(date +%s) - s ))" >> "$GITHUB_ENV"
           exit $rc
