@@ -205,7 +205,7 @@ handles itself with nothing to report. An issue is opened only after both develo
   composite or not, is reflected correctly, as `_SYSTEM` and as both readers, with or without
   dictionary access.
 - **Connector behavior:** none yet; reported, not patched (ADR-0015). The default filters exclude
-  `^Ens` (ADR-0009), so the connector does not meet the system tables unless a user includes them.
+  the `Ens*` system schemas (ADR-0009), so the connector does not meet the system tables unless a user includes them.
 - **User workaround:** none.
 - **Upstream:** not raised yet.
 
@@ -329,7 +329,8 @@ handles itself with nothing to report. An issue is opened only after both develo
   print([n for n in names if not filter_by_schema(None, n) and n.startswith(("%", "Ens"))][:3])
   ```
 
-- **Expected:** the defaults of `irisConnection.json` (`^%`, `^INFORMATION_SCHEMA$`, `^Ens`) exclude system schemas.
+- **Expected:** the defaults of `irisConnection.json` (`^%`, `^INFORMATION_SCHEMA$`,
+  `(?-i:^Ens(?:$|[A-Z_]))`) exclude system schemas.
 - **Actual:** with no pipeline pattern the framework keeps every schema, system ones included (221 on the fixture
   Namespace of `latest-em`).
 - **Connector behavior:** `apply_default_schema_filter` (`iris/metadata.py`, also used by `iris/lineage.py`) uses
@@ -383,7 +384,7 @@ handles itself with nothing to report. An issue is opened only after both develo
 - **Actual:** `SQLCODE -359` for `RAND`, `RANDOM` and `NEWID`, and `SQLCODE -40` for `{fn RAND()}`. Extrinsic
   functions are disabled.
 - **Connector behavior:** randomized row-count sampling runs unrandomized (the first `n` rows). Percentage sampling
-  below 100% skips the table, unless the table's profile query supplies the rows. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016), and the profiler step records a skipped
+  below 100% skips the table, unless the table's profile query supplies the rows. Each gives one `IRIS-PROFILER-UNSUPPORTED` warning per run (ADR-0016), and the profiler and data-quality steps record a skipped
   table as a warning and not as a failure. Nothing is emulated.
 - **User workaround:** use a row-count sample.
 - **Upstream:** not raised yet.

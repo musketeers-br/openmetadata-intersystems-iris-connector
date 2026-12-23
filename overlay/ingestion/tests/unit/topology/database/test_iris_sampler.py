@@ -29,12 +29,19 @@ from metadata.generated.schema.entity.data.table import Column, ColumnName, Data
 from metadata.generated.schema.entity.services.connections.database.common.basicAuth import BasicAuth
 from metadata.generated.schema.entity.services.connections.database.irisConnection import IrisConnection
 from metadata.generated.schema.entity.services.databaseService import DatabaseServiceType
-from metadata.generated.schema.type.basic import ProfileSampleType
+from metadata.generated.schema.type.basic import EntityName, FullyQualifiedEntityName, ProfileSampleType
 from metadata.generated.schema.type.entityReference import EntityReference
 from metadata.generated.schema.type.samplingConfig import SampleConfigType
 from metadata.generated.schema.type.staticSamplingConfig import StaticSamplingConfig
 from metadata.ingestion.api.status import Status
-from metadata.ingestion.source.database.iris.sampler import IrisSampler, IrisSamplingSkippedError
+from metadata.ingestion.source.database.iris import dedup
+from metadata.ingestion.source.database.iris import sampler as iris_sampler
+from metadata.ingestion.source.database.iris.sampler import (
+    IrisSampler,
+    IrisSamplingSkippedError,
+    report_once,
+    table_fqn,
+)
 from metadata.sampler.models import ProfileSampleConfig, SampleConfig
 from metadata.sampler.sampler_config import DatabaseSamplerConfig
 from metadata.sampler.sqlalchemy import sampler as sqa_sampler
@@ -253,3 +260,28 @@ def test_other_errors_are_raised():
     sampler.session_factory = lambda: _Session(_refused("-400"), [])
     with pytest.raises(DBAPIError):
         REAL_CHECK(sampler)
+
+
+@pytest.mark.parametrize(
+    ("entity", "expected"),
+    [
+        (
+            SimpleNamespace(fullyQualifiedName=FullyQualifiedEntityName("s.USER.C.T"), name=EntityName("T")),
+            "s.USER.C.T",
+        ),
+        (SimpleNamespace(fullyQualifiedName=None, name=EntityName("T")), "T"),
+        (SimpleNamespace(), "unknown"),
+    ],
+    ids=["fqn", "name-only", "neither"],
+)
+def test_table_fqn_is_the_fqn_then_the_name_then_unknown(entity, expected):
+    assert table_fqn(entity) == expected
+
+
+def test_past_the_cap_a_new_key_is_still_logged_and_the_set_stops_growing(monkeypatch, status):
+    monkeypatch.setattr(dedup, "REPORT_CAP", 2)
+    client = Client()
+    for key in ("a", "b", "c", "a"):  # the repeat of a remembered key is not logged again
+        report_once(client, key, f"IRIS-ACCESS: {key}")
+    assert _warnings(status, "IRIS-ACCESS") == ["IRIS-ACCESS: a", "IRIS-ACCESS: b", "IRIS-ACCESS: c"]
+    assert iris_sampler._REPORTED[client] == {"a", "b"}

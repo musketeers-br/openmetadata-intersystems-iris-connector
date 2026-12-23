@@ -36,6 +36,7 @@ from metadata.ingestion.source.database.common_db_source import (
     CommonDbSourceService,
     TableNameAndType,
 )
+from metadata.ingestion.source.database.iris.dedup import first_report
 from metadata.ingestion.source.database.iris.queries import (
     IRIS_COLUMN_TYPES,
     IRIS_READ_PROBE,
@@ -54,22 +55,6 @@ from metadata.ingestion.source.database.iris.types import (
     vector_params_message,
 )
 from metadata.utils import fqn as fqn_utils
-
-# The per-run sets that keep one warning per problem object stop growing at this many keys
-# (ADR:2026-12-19-iris-warning-dedup-sets-are-capped-at-1000-keys).
-REPORT_CAP = 1000
-
-
-def first_report(seen: set, key) -> bool:
-    """
-    Whether a warning for `key` is to be recorded now. Keys are remembered up to REPORT_CAP; past it a key is not
-    stored, so a repeat may be reported again, but no warning is lost and the set stays bounded.
-    """
-    if key in seen:
-        return False
-    if len(seen) < REPORT_CAP:
-        seen.add(key)
-    return True
 
 
 def apply_default_schema_filter(source) -> None:

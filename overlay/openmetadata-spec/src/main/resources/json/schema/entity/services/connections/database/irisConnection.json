@@ -81,7 +81,7 @@
       "$ref": "../../../../type/filterPattern.json#/definitions/filterPattern",
       "default": {
         "includes": [],
-        "excludes": ["^%", "^INFORMATION_SCHEMA$", "^Ens"]
+        "excludes": ["^%", "^INFORMATION_SCHEMA$", "(?-i:^Ens(?:$|[A-Z_]))"]
       }
     },
     "tableFilterPattern": {

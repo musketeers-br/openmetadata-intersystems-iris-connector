@@ -12,7 +12,7 @@ Each ADR records one architecture decision (AD-n) with its context, alternatives
 | [0006](0006-single-type-map.md) | One type-mapping table owned by `iris/` | Accepted | SPIKE-02 → spec 003 | 002, 003, 004, 006, 008 |
 | [0007](0007-vector-optional-enrichment.md) | VECTOR detail is an optional, capability-detected enrichment | Accepted, representation pending | SPIKE-03 → spec 004 | 000, 004 |
 | [0008](0008-access-gaps-as-warnings.md) | Access gaps surface as ingestion-status warnings | Accepted | SPIKE-03 → spec 005 | 002, 004, 005, 006 |
-| [0009](0009-exclusions-as-filter-patterns.md) | Default exclusions are filter patterns, not code paths (`^%`, `^INFORMATION_SCHEMA$`, `^Ens`) | Accepted; generated classes pending | SPIKE-01, SPIKE-02 → spec 002 | 000, 002 |
+| [0009](0009-exclusions-as-filter-patterns.md) | Default exclusions are filter patterns, not code paths (`^%`, `^INFORMATION_SCHEMA$`, `(?-i:^Ens(?:$\|[A-Z_]))`) | Accepted; generated classes pending | SPIKE-01, SPIKE-02 → spec 002 | 000, 002 |
 | [0010](0010-profiler-registry.md) | Profiler and DQ through the dialect registry and `@compiles` | Accepted; sampler refined by 0016 | SPIKE-04 → spec 006 | 006 |
 | [0011](0011-native-dbt-ingestion.md) | dbt via OpenMetadata's native dbt ingestion | Accepted | SPIKE-05 → spec 007 | 007 |
 | [0012](0012-shared-fixtures-and-matrix.md) | Test matrix and fixtures are shared contracts | Accepted | spec 001 | all |

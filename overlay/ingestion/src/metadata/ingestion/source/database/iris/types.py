@@ -21,6 +21,7 @@ from typing import NamedTuple
 from sqlalchemy import types as sqltypes
 
 from metadata.generated.schema.entity.data.table import DataType
+from metadata.ingestion.source.database.iris import dedup
 
 # --- 003: type map ---
 
@@ -144,7 +145,10 @@ def resolve(facts: ColumnFacts) -> ResolvedType:
 
 
 class UnknownTypes:
-    """Unmapped types already reported in this run, with the first column each was seen on."""
+    """
+    Unmapped types already reported in this run, with the first column each was seen on. Capped like the other
+    warning records (ADR:2026-12-19-iris-warning-dedup-sets-are-capped-at-1000-keys).
+    """
 
     def __init__(self):
         self.first_seen: dict[str, str] = {}
@@ -153,7 +157,8 @@ class UnknownTypes:
         key = raw_type.lower()
         if key in self.first_seen:
             return False
-        self.first_seen[key] = where
+        if len(self.first_seen) < dedup.REPORT_CAP:
+            self.first_seen[key] = where
         return True
 
 

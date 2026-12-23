@@ -34,3 +34,11 @@ Spec 002:
 - the seed ingests no `%` or `INFORMATION_SCHEMA` schemas by default;
 - an include pattern for `Clinic` only yields `Clinic`;
 - overriding the defaults brings system schemas back.
+
+## Amendment (2026-12-23, spec 015)
+
+The third default exclude is now `(?-i:^Ens(?:$|[A-Z_]))` instead of `^Ens`. The framework matches a pattern from the start
+of the name and ignores case, so `^Ens` also hid user schemas such as `Ensure`, `Ensemble_Notes` and `ens_data`. The new
+pattern asks for `Ens` in that case, followed by the end of the name, an underscore or an uppercase letter, which is the
+shape of every interoperability schema. A user schema named like `EnsFoo` is still hidden. `^%` and
+`^INFORMATION_SCHEMA$` are unchanged, and a pipeline pattern still replaces the defaults completely.

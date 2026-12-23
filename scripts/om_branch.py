@@ -41,6 +41,8 @@ TABLE: list[tuple[str, list[str]]] = [
                   r"ingestion/src/metadata/profiler/processor/processor\.py",
                   r"ingestion/src/metadata/profiler/source/database/base/profiler_source\.py",
                   r"ingestion/src/metadata/profiler/source/profiler_source_interface\.py"]),
+    ("Data quality", [r"ingestion/src/metadata/data_quality/processor/test_case_runner\.py",
+                      r"ingestion/src/metadata/data_quality/runner/base_test_suite_source\.py"]),
 ]
 GENERATED = re.compile(UI + r"(src/generated|src/jsons|public/jsons)/")
 DRIVER = ("intersystems-irispython", "sqlalchemy-intersystems-iris")

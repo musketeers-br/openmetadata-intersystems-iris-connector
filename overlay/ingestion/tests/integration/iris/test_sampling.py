@@ -16,10 +16,15 @@ table, randomized requests run unrandomized with one warning per run, percentage
 warning per run, and no query reads a skipped table.
 """
 
+from types import SimpleNamespace
+
 import pytest
 from tests.integration.iris import profiler_harness as harness
 from tests.integration.iris.data import expected
 
+from metadata.data_quality.processor.test_case_runner import TestCaseRunner
+from metadata.data_quality.runner import base_test_suite_source
+from metadata.generated.schema.entity.services.databaseService import DatabaseConnection
 from metadata.generated.schema.type.basic import ProfileSampleType
 from metadata.generated.schema.type.samplingConfig import SampleConfigType
 from metadata.generated.schema.type.staticSamplingConfig import StaticSamplingConfig
@@ -123,3 +128,55 @@ def test_the_test_runner_uses_the_same_sampler(iris_service_connection, run_stat
             sample_config=_config(ProfileSampleType.PERCENTAGE, 50),
         )
     assert len(harness.warnings_with(run_status, UNSUPPORTED)) == 2
+
+
+def _data_quality_step(connection, qualified: str, percentage: int):
+    """The real data-quality processor on one table, with the pipeline's percentage. Returns (result, status)."""
+    client = harness.StubClient()
+    client.get_profiler_config_settings = lambda: None
+    fqn = harness.table_fqn(qualified)
+    sample = {
+        "sampleConfigType": "STATIC",
+        "config": {"profileSampleType": "PERCENTAGE", "profileSample": percentage},
+    }
+    source_config = {"type": "TestSuite", "entityFullyQualifiedName": fqn, "profileSampleConfig": sample}
+    step = TestCaseRunner.__new__(TestCaseRunner)
+    TestCaseRunner.__mro__[1].__init__(step)
+    step.processor_config = SimpleNamespace(testCases=None)
+    step.metadata = client
+    step.config = SimpleNamespace(
+        source=SimpleNamespace(serviceConnection=None, sourceConfig=SimpleNamespace(config=source_config))
+    )
+    record = SimpleNamespace(
+        executable_test_suite=None,
+        test_cases=[],
+        table=client.table(qualified),
+        service_connection=DatabaseConnection(config=connection),
+    )
+    return step.run(record), step.status
+
+
+def test_the_data_quality_step_skips_a_percentage_with_a_warning_and_no_failure(iris_service_connection, monkeypatch):
+    monkeypatch.setattr(base_test_suite_source, "get_context_entities", lambda **_kw: (None, None, None))
+    fqn = harness.table_fqn("Clinic.Patient")
+    result, status = _data_quality_step(iris_service_connection, "Clinic.Patient", 50)
+    assert result.test_results == []
+    assert status.failures == []
+    (warning,) = [entry[fqn] for entry in status.warnings if fqn in entry]
+    assert "percentage sampling is not supported on IRIS" in warning
+    _, status = _data_quality_step(iris_service_connection, "Clinic.Patient", 100)
+    assert status.failures == []
+    assert not any(fqn in entry for entry in status.warnings)
+    assert "percentage sampling" not in str(status.warnings)
+
+
+def test_the_data_quality_step_skips_an_unreadable_table(iris_service_connection, iris_cell, monkeypatch):
+    if iris_cell.is_admin:
+        pytest.skip("the administrator reads every table")
+    monkeypatch.setattr(base_test_suite_source, "get_context_entities", lambda **_kw: (None, None, None))
+    fqn = harness.table_fqn("Restricted.Secret")
+    result, status = _data_quality_step(iris_service_connection, "Restricted.Secret", 100)
+    assert result.test_results == []
+    assert status.failures == []
+    (warning,) = [entry[fqn] for entry in status.warnings if fqn in entry]
+    assert "IRIS-ACCESS: cannot read profile of Restricted.Secret" in warning

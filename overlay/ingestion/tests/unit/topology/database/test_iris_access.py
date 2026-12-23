@@ -24,7 +24,7 @@ from sqlalchemy.exc import OperationalError
 from metadata.generated.schema.entity.data.table import TableType
 from metadata.ingestion.api.status import Status
 from metadata.ingestion.source.database.common_db_source import CommonDbSourceService
-from metadata.ingestion.source.database.iris import metadata
+from metadata.ingestion.source.database.iris import dedup
 from metadata.ingestion.source.database.iris.metadata import IrisSource
 from metadata.ingestion.source.database.iris.queries import (
     IRIS_COLUMN_TYPES,
@@ -234,7 +234,7 @@ def test_a_repeat_below_the_cap_is_not_reported_again():
 
 
 def test_past_the_cap_a_new_object_is_still_reported_and_the_set_stops_growing(monkeypatch):
-    monkeypatch.setattr(metadata, "REPORT_CAP", 2)
+    monkeypatch.setattr(dedup, "REPORT_CAP", 2)
     source = _source(inspector=_Inspector({"get_table_names"}))
     for schema in ("A", "B", "C", "D"):
         source.query_table_names_and_types(schema)

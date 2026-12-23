@@ -100,3 +100,23 @@ Decisions for [spec.md](spec.md). Evidence is from the overlay at `main` `f3a9e9
 
 Each edit is a `Revisions` line plus an `## Amendment (vN, date)` section; no record is renamed. The `Guard:` lines name the
 new tests.
+
+## Results of the implementation (2026-12-23)
+
+- **Tests first.** Before the fixes, ten of the new cases failed for the expected reason: three `Ens` names, the
+  view-only and the message cases of `GetTables`, three data-quality skips and two caps. The `ValueError` guard, the
+  `table_fqn` cases and the 270 tests of the baseline passed before and after.
+- **`Ens*` on real instances (T013).** `INFORMATION_SCHEMA.SCHEMATA` of the unseeded `USER` Namespace, read as
+  `_SYSTEM`, filtered with the default of `irisConnection.json`:
+
+  | Image | Schemas | `Ens*` | Excluded | Kept |
+  |---|---|---|---|---|
+  | `latest-em`, 2026.1 (Build 234U) | 218 | 89 | 89 | 0 |
+  | `latest-cd`, 2026.3 (Build 212U) | 226 | 90 | 90 | 0 |
+
+  After `Ens` comes the end of the name, `_`, `L` or `P`, and on both images the new default and `^Ens` exclude the same
+  schemas.
+- **Two warnings for a percentage skip.** A skipped table has its own warning, and the sampler's one per run
+  is recorded too, as in the profiler step.
+- **The contents table.** `make om-branch` accepts only the paths of its contents table (`scripts/om_branch.py` and the
+  spec 009 contract), so the two data-quality files were added to both. The tasks did not name them.
