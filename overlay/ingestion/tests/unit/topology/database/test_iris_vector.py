@@ -25,7 +25,7 @@ from sqlalchemy.exc import OperationalError
 from metadata.generated.schema.entity.data.table import DataType
 from metadata.ingestion.api.status import Status
 from metadata.ingestion.source.database.column_type_parser import ColumnTypeParser
-from metadata.ingestion.source.database.iris import metadata
+from metadata.ingestion.source.database.iris import dedup
 from metadata.ingestion.source.database.iris.metadata import IrisSource
 from metadata.ingestion.source.database.iris.queries import IRIS_COLUMN_TYPES, IRIS_VECTOR_COLUMNS
 from metadata.ingestion.source.database.iris.types import (
@@ -359,7 +359,7 @@ def test_unusable_parameters_warn_once_per_column_and_keep_the_column():
 
 
 def test_past_the_cap_an_unparsable_column_is_still_reported_and_the_set_stops_growing(monkeypatch):
-    monkeypatch.setattr(metadata, "REPORT_CAP", 2)
+    monkeypatch.setattr(dedup, "REPORT_CAP", 2)
     vectors = [("AI", f"T{n}", None, "Vec", "DATATYPE,DOUBLE,LEN,zero") for n in range(4)]
     source = _source(_Connection(vectors))
     for n in range(4):

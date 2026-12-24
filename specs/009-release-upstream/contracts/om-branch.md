@@ -42,6 +42,7 @@ The diff against the base lists exactly these paths and nothing else.
 | Decision records | `docs/decisions/<date>-*.md`: the connector's records (the driver rule, the schema filter, the Namespace, the warnings, the dialect state, the column types, the VECTOR map, the profile query) |
 | Packaging | the `iris` plugin entry in `ingestion/setup.py`; `ingestion/uv.lock` is never patched: the command regenerates it with `uv lock` and OpenMetadata's pinned uv (no `--exclude-newer`) |
 | Profiler | `ingestion/src/metadata/profiler/orm/registry.py` (`Iris` in the dialect registry), and the three files of the profiler step's skip hook (`processor/processor.py`, `source/database/base/profiler_source.py`, `source/profiler_source_interface.py`); the IRIS median is compiled in the connector's own `iris/compiles.py` |
+| Data quality | the two files of the data-quality step's skip hook: `ingestion/src/metadata/data_quality/processor/test_case_runner.py` and `ingestion/src/metadata/data_quality/runner/base_test_suite_source.py` |
 | UI registration | the three registration files, the two display-name files (the name "InterSystems Iris" in the cards and in the explore labels), the icon and its licence note |
 | UI generated files | `src/generated/**`, `src/jsons/ingestionSchemas/*`, `public/jsons/connectionSchemas/**` **regenerated for the chosen base** (they are committed upstream; this repository never stores them) |
 | Help panel | `public/locales/en-US/Database/Iris.md` |

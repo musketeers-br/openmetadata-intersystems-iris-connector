@@ -28,7 +28,7 @@ source:
       # A pipeline pattern replaces the connection's default completely (GAP-012):
       # repeat the system-schema exclusions if you set one.
       schemaFilterPattern:
-        excludes: ["^%", "^INFORMATION_SCHEMA$", "^Ens"]
+        excludes: ["^%", "^INFORMATION_SCHEMA$", "(?-i:^Ens(?:$|[A-Z_]))"]
 sink:
   type: metadata-rest
   config: {}

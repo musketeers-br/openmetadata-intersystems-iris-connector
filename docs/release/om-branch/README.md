@@ -71,6 +71,23 @@ test was not rerun: no Java file differs from run 6.
 fixture loader (catalog v8) and `test_dbt.py`. Check 3 reports one stale generated file of the base
 (`restConnection.json`, none from this connector) as a notice, and it stays out of the branch. Check 6: 270 passed.
 
+## Run 9, 2026-12-23
+
+[Run 9](report-9.md) carries the fifth review round: this repository's `bf720f8` on OpenMetadata `main` at `91dd1b1`
+(the base moved from `0128e1e`), exit 0, every check passed, branch commit
+`53cb2ee7dba37668771336f8e7c743fff062fa77`, tree `b8b704fd75bc69fd1aa2b78066d42798319df973`. Against run 8's branch
+(`8175544`) the connector's own paths differ in 21 files: the new decision record and four amended ones, the
+connector's sources (new `iris/dedup.py`), their unit tests (new `test_iris_connection_checks.py` and
+`test_iris_dq_skip.py`), one integration test, the connection schema with its generated UI copy, and the help panel.
+Two shared files are new to the branch, `data_quality/processor/test_case_runner.py` and
+`data_quality/runner/base_test_suite_source.py`: they let the data-quality step record a table the sampler skips as a
+warning and not as a failure. The base changed `profiler_source.py`, so its patch was applied with a three-way merge;
+the branch adds the same method to it as in run 8. Check 6: 290 passed. The masking test was not rerun: no Java file of
+the branch differs from run 8.
+
+The run needs git 2.45 or newer: check 3 gives tree ids to `git merge-tree --merge-base`, which git 2.43 (Ubuntu
+24.04) refuses.
+
 ## Stale generated files on the base
 
 The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's

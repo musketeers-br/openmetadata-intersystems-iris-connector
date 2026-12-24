@@ -112,13 +112,21 @@ class TestConfig:
             ("%SYS", True),
             ("%Dictionary", True),
             ("INFORMATION_SCHEMA", True),
+            ("Ens", True),
+            ("Ens_Config", True),
             ("Ens_Util", True),
             ("EnsLib", True),
+            ("EnsLib_HL7", True),
+            ("EnsPortal", True),
+            ("Ensure", False),
+            ("Ensemble_Notes", False),
+            ("ens_data", False),
             ("Clinic", False),
             ("SQLUser", False),
         ],
     )
     def test_system_schemas_excluded_by_default(self, schema, excluded):
+        """The framework matches case-insensitively from the start of the name; the `Ens` default is anchored."""
         assert filter_by_schema(_config().schemaFilterPattern, schema) is excluded
 
 

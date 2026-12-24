@@ -27,6 +27,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 
 from metadata.generated.schema.type.basic import ProfileSampleType
+from metadata.ingestion.ometa.utils import model_str
+from metadata.ingestion.source.database.iris.dedup import first_report
 from metadata.sampler.sqlalchemy.sampler import SQASampler
 from metadata.utils.logger import ingestion_logger
 
@@ -37,7 +39,8 @@ NO_RANDOM = "no random function"
 PRIVILEGE_REFUSED = "<-99>"  # IRIS: [SQLCODE: <-99>:<Privilege violation>]
 
 # What was already reported in a run. A workflow's samplers and test-suite interfaces share its OpenMetadata client,
-# and a new workflow has a new client, so the client identifies the run.
+# and a new workflow has a new client, so the client identifies the run. Each set is capped
+# (ADR:2026-12-19-iris-warning-dedup-sets-are-capped-at-1000-keys).
 _REPORTED: "WeakKeyDictionary[object, set[str]]" = WeakKeyDictionary()
 
 
@@ -47,15 +50,15 @@ class IrisSamplingSkippedError(Exception):
 
 def report_once(client, key: str, message: str) -> None:
     """Log one WARNING per run for `key`; the step's StatusWarningHandler records it in the status."""
-    reported = _REPORTED.setdefault(client, set())
-    if key not in reported:
-        reported.add(key)
+    if first_report(_REPORTED.setdefault(client, set()), key):
         logger.warning(message)
 
 
 def table_fqn(entity) -> str:
+    """The entity's fully qualified name, else its name, else "unknown"."""
     fqn = getattr(entity, "fullyQualifiedName", None)
-    return fqn.root if fqn is not None else str(getattr(getattr(entity, "name", None), "root", "unknown"))
+    name = fqn if fqn is not None else getattr(entity, "name", None)
+    return model_str(name) if name is not None else "unknown"
 
 
 class IrisSampler(SQASampler):

@@ -94,7 +94,7 @@ $$
 
 $$section
 ### Default Schema Filter Pattern $(id="schemaFilterPattern")
-Regex to only include/exclude schemas that matches the pattern. By default the system schemas are excluded: `^%`, `^INFORMATION_SCHEMA$` and `^Ens`. Remove an exclusion to ingest those schemas.
+Regex to only include/exclude schemas that matches the pattern. By default the system schemas are excluded: `^%`, `^INFORMATION_SCHEMA$` and `(?-i:^Ens(?:$|[A-Z_]))` (Ensemble's `Ens`, `Ens_…` and `EnsLib…`, but not a schema of yours such as `Ensure`). Remove an exclusion to ingest those schemas.
 $$
 
 $$section

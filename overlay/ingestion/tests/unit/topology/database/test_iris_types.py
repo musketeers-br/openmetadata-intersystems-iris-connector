@@ -25,6 +25,7 @@ from sqlalchemy.exc import OperationalError
 from metadata.generated.schema.entity.data.table import DataType
 from metadata.ingestion.api.status import Status
 from metadata.ingestion.source.database.column_type_parser import ColumnTypeParser
+from metadata.ingestion.source.database.iris import dedup
 from metadata.ingestion.source.database.iris.metadata import IrisSource
 from metadata.ingestion.source.database.iris.types import (
     IRIS_TYPES,
@@ -158,6 +159,12 @@ class TestUnknownTypes:
         assert not record.first("GEOGRAPHY", "S.T.B")
         assert record.first("json", "S.T.C")
         assert record.first_seen == {"geography": "S.T.A", "json": "S.T.C"}
+
+    def test_past_the_cap_a_new_type_is_still_first_and_the_record_stops_growing(self, monkeypatch):
+        monkeypatch.setattr(dedup, "REPORT_CAP", 2)
+        record = UnknownTypes()
+        assert [record.first(raw_type, "S.T.A") for raw_type in ("a", "b", "c", "a")] == [True, True, True, False]
+        assert set(record.first_seen) == {"a", "b"}
 
     def test_message_follows_the_contract(self):
         assert unknown_type_message("geography", "Geo.Place.Shape") == (

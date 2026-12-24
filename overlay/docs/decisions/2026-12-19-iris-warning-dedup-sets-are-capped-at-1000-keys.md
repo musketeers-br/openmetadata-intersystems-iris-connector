@@ -1,9 +1,10 @@
 # The IRIS warning dedup sets are capped at 1000 keys
 
 - **Status:** Accepted
-- **Revisions:** v1 2026-12-19 (initial)
+- **Revisions:** v1 2026-12-19 (initial); v2 2026-12-23 (the sampler's keys and the unknown types are capped too)
 - **Deciders:** The connector's authors
-- **Guard:** `test_iris_access.py` and `test_iris_vector.py` (the tests that set `REPORT_CAP` low)
+- **Guard:** `test_iris_access.py`, `test_iris_vector.py`, `test_iris_sampler.py` and `test_iris_types.py` (the tests that
+  set `REPORT_CAP` low)
 - **Related:** [OpenMetadata #21743](https://github.com/open-metadata/OpenMetadata/issues/21743)
 
 ## Context
@@ -25,3 +26,10 @@ a repeat of it may be reported again; a warning is never dropped.
 - Past the cap a repeat can appear twice in the run's warnings: a few extra lines, not a lost one. Dropping the new keys
   instead would hide problems, which the warnings exist to show.
 - The VECTOR column map is not capped; its record says why.
+
+## Amendment (v2, 2026-12-23)
+
+Two more records follow the cap: the keys `report_once` keeps for each client in the sampler and the test-suite
+interface, and the unmapped types in `UnknownTypes`. The weak reference to the client frees the sampler's keys only when
+the client dies, at the end of the run, so it did not bound them within one. `REPORT_CAP` and `first_report` moved to
+`iris/dedup.py`, which every module of the package can import.

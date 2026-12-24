@@ -1,7 +1,7 @@
 # One IRIS service is one Namespace, and the Namespace is the database
 
 - **Status:** Accepted
-- **Revisions:** v1 2026-12-17 (initial)
+- **Revisions:** v1 2026-12-17 (initial); v2 2026-12-23 (the `USER` default is recorded)
 - **Deciders:** The connector's authors
 - **Guard:** `test_iris.py` (`test_database_is_the_namespace_verbatim`, `test_url_carries_the_namespace_and_no_schema`,
   `test_namespace_keeps_case_and_percent`)
@@ -25,3 +25,9 @@ as its database part. The connection has no `databaseName` or `databaseSchema` f
 - Cataloging two Namespaces takes two services.
 - A multi-Namespace service would be a new record that follows OpenMetadata's multi-database pattern.
 - dbt artifacts for IRIS must carry `database = <Namespace>` and `schema = <schema>` to match.
+
+## Amendment (v2, 2026-12-23)
+
+`namespace` is required, and `irisConnection.json` gives it the default `USER`, a Namespace that an IRIS installation creates.
+The default only prefills the form: a user whose data is in another Namespace replaces it, and the service still
+connects to exactly one.

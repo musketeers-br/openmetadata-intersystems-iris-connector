@@ -225,11 +225,18 @@ def _schemas_in_scope(engine: Engine, schema_filter: FilterPattern | None) -> li
 
 
 def _check_tables(engine: Engine, schema_filter: FilterPattern | None) -> None:
+    """
+    A visible table or view is enough: this step is mandatory, and a Namespace may hold views only.
+    See ADR:2026-12-22-iris-test-connection-passes-when-a-table-or-a-view-is-visible.
+    """
     inspector = inspect(engine)
     for schema in _schemas_in_scope(engine, schema_filter):
-        if inspector.get_table_names(schema):
+        if inspector.get_table_names(schema) or inspector.get_view_names(schema):
             return
-    raise RuntimeError("No table is visible in any schema that passes the schema filter pattern")
+    raise RuntimeError(
+        "No table or view is visible in any schema that passes the schema filter pattern; "
+        "check the Namespace and the login's SELECT privileges"
+    )
 
 
 def _check_views(engine: Engine, schema_filter: FilterPattern | None) -> None:

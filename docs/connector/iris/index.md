@@ -61,7 +61,7 @@ other gives.
    - **Host Port**: `host:1972`, the superserver port, not the web port 52773;
    - **Username** and **Password**: the login above;
    - **Namespace**: one service is one Namespace (see below).
-3. Click **Test Connection**. Its steps are `CheckAccess` (reach the Namespace and authenticate), `GetSchemas`, `GetTables`, `GetViews`, and the optional `GetClassDictionary` (the `PropertyDefinition` grant above).
+3. Click **Test Connection**. Its steps are `CheckAccess` (reach the Namespace and authenticate), `GetSchemas`, `GetTables` (at least one table or view is visible), `GetViews`, and the optional `GetClassDictionary` (the `PropertyDefinition` grant above).
 4. Add a metadata ingestion, keep the defaults (system schemas are excluded), and deploy.
 
 ## Scheduling
@@ -99,7 +99,8 @@ list but not read gets one `IRIS-ACCESS: cannot read profile of <Schema>.<Table>
 
 ### Data quality
 
-The same `SELECT` is all the login needs. The table above lists what runs on IRIS.
+The same `SELECT` is all the login needs. The table above lists what runs on IRIS. A table the sampler skips (a percentage
+sample below 100, or no `SELECT`) gets a warning and no failure, and its test cases keep their previous results.
 
 ### dbt
 
@@ -129,8 +130,11 @@ verbatim, and each SQL schema is a Schema ([ADR-0004](../../adr/0004-namespace-i
 `service.USER.Clinic.Patient`. One service connects to one Namespace; create another service for another
 Namespace. dbt matches models to tables through this name, so keep it in your dbt profile too.
 
-By default the system schemas `%*`, `INFORMATION_SCHEMA` and `Ens*` are excluded from the connection's filter. A
-pipeline filter replaces this default completely.
+By default the connection's filter excludes the system schemas: `%*`, `INFORMATION_SCHEMA`, and the interoperability
+schemas (`Ens`, `Ens_*`, and `Ens` followed by an uppercase letter, such as `EnsLib_HL7`). Schemas of your own such as
+`Ensure` or `ens_data` are kept; one named like `EnsFoo` is still excluded. A pipeline filter replaces this default
+completely. OpenMetadata matches a pattern from the start of the name and ignores case; the default pattern
+`(?-i:^Ens(?:$|[A-Z_]))` turns that off for itself with `(?-i:…)`.
 
 ## Type mapping
 
@@ -169,7 +173,7 @@ pipeline filter replaces this default completely.
 | A view's definition appears in IRIS's stored form | IRIS returns it so; lineage still parses it | [GAP-011](../../../GAP-REPORT.md#gap-011--view-definitions-are-returned-in-iriss-stored-form) |
 | Your pipeline's schema filter replaces the connection's default exclusions completely | the framework ignores the connection's default filter; the connector applies it only when the pipeline has none | [GAP-012](../../../GAP-REPORT.md#gap-012--the-connections-default-filter-patterns-are-not-applied-by-ingestion-workflows) |
 | Sampled profiles work, through a generated intermediate name | IRIS rejects delimited CTE names; the IRIS sampler avoids them | [GAP-013](../../../GAP-REPORT.md#gap-013--delimited-cte-names-are-rejected) |
-| Random sampling is not random; a percentage below 100 skips the table | IRIS SQL has no random function; one `IRIS-PROFILER-UNSUPPORTED` warning per run, and no failure for the skipped table | [GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql) |
+| Random sampling is not random; a percentage below 100 skips the table | IRIS SQL has no random function; one `IRIS-PROFILER-UNSUPPORTED` warning per run, and no failure for the skipped table, in the profiler and in data quality | [GAP-014](../../../GAP-REPORT.md#gap-014--no-random-function-in-iris-sql) |
 | The profiler's median and quartiles are discrete percentiles | IRIS SQL has no percentile function | [GAP-015](../../../GAP-REPORT.md#gap-015--no-percentile-function-in-iris-sql) |
 | No histogram | IRIS rejects `.` in the bin labels the profiler builds | [GAP-016](../../../GAP-REPORT.md#gap-016--a-delimited-identifier-cannot-contain-) |
 | Stream columns (`TEXT`, `BLOB`) are not profiled | IRIS runs no aggregate or scalar function on streams | [GAP-017](../../../GAP-REPORT.md#gap-017--aggregate-and-scalar-functions-are-not-supported-on-stream-columns) |
@@ -191,6 +195,7 @@ pipeline filter replaces this default completely.
 | connection refused or timeout | wrong host or port; port 52773 is the web server, use the superserver port (1972) | `CheckAccess` |
 | "password change required" or an authentication error | the login's password expired: change it, or create the login with `CREATE USER` | `CheckAccess` |
 | Namespace not found or access denied | the Namespace name is wrong, or the login has no access to it | `CheckAccess` |
+| "No table or view is visible in any schema that passes the schema filter pattern" | the Namespace is wrong, or the login has no `SELECT` on any table or view in it | `GetTables` |
 | the steps pass but no schema or table is listed | the login has no `SELECT` on them (an invisible table is not reported) | `GetSchemas`, `GetTables` |
 | `GetClassDictionary` fails | the optional `PropertyDefinition` grant is missing; metadata still works | `GetClassDictionary` |
 

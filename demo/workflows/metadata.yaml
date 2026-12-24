@@ -20,7 +20,7 @@ source:
       includeViews: true
       # A pipeline pattern replaces the connection's default completely (GAP-012): keep the system schemas out.
       schemaFilterPattern:
-        excludes: ["^%", "^INFORMATION_SCHEMA$", "^Ens"]
+        excludes: ["^%", "^INFORMATION_SCHEMA$", "(?-i:^Ens(?:$|[A-Z_]))"]
 sink:
   type: metadata-rest
   config: {}
