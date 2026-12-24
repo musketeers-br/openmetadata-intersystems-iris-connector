@@ -153,7 +153,7 @@ make iris-down TAG=latest-em                               # remove the containe
 `test-cell` runs, from `.om/ingestion`, `../env/bin/python -m pytest tests/integration/iris -m iris -rs`
 with `IRIS_HOST`, `IRIS_PORT`, `IRIS_TAG` and `IRIS_LOGIN` set. The connector's tests always run from
 `.om/ingestion`, as OpenMetadata's own do. Unit tests need no IRIS:
-`cd .om/ingestion && ../env/bin/python -m pytest tests/unit/topology/database/test_iris.py`.
+`cd .om/ingestion && ../env/bin/python -m pytest tests/unit/topology/database/test_iris*.py`.
 
 **Automatic single instance.** Without `IRIS_HOST`, the integration tests start one `latest-em`
 container themselves (or `IRIS_TAG`), load the fixtures, run, and remove it:
