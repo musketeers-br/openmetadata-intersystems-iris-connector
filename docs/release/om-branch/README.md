@@ -88,6 +88,17 @@ the branch differs from run 8.
 The run needs git 2.45 or newer: check 3 gives tree ids to `git merge-tree --merge-base`, which git 2.43 (Ubuntu
 24.04) refuses.
 
+## Run 10, 2026-12-24
+
+[Run 10](report-10.md) moves the branch to a newer base and changes nothing else: this repository's `5c00d16` on
+OpenMetadata `main` at `c125a15` (the base moved from `91dd1b1`), exit 0, every check passed, branch commit
+`33f8d6ba460eb9985c29b4f529892fe7279c072c`, tree `014beadfab7b6ee569af2a19d507ed59bef40b30`. The patch is the same as
+run 9's (`53cb2ee`), line by line. Check 6: 290 passed.
+
+The reason for the run is OpenMetadata's `Compatibility checks`, which failed on `53cb2ee` in its `build` and
+`unit-tests` suites and passed on `33f8d6b` in all four. With the same patch on both, the old base was the cause. If
+that check fails again on an unchanged branch, first run `make om-branch` on the current `main`.
+
 ## Stale generated files on the base
 
 The base's own committed UI files can be stale: on OpenMetadata `main` at `c082d11`, regenerating them with OpenMetadata's
